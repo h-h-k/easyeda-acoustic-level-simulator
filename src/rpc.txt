@@ -1,0 +1,15 @@
+// EasyEDA Copilot execute_js 的异步函数体。只调用当前窗口中已安装的扩展。
+if (!inputs.request)
+	throw new Error('请在 input_files.request 指定 UTF-8 JSON 请求文件');
+const request = JSON.parse(inputs.request);
+if (inputs.profile !== undefined) {
+	if (!['simulate', 'sweep', 'sampleAdc'].includes(request.method) || request.input?.profile !== undefined)
+		throw new Error('仅模拟请求可指定一份本地方案');
+	request.input = { ...request.input, profile: JSON.parse(inputs.profile.replace(/^\uFEFF/, '')) };
+}
+if (request.mapping)
+	throw new Error('位号映射请用 noise-copilot.js，或先调用 resistorGain');
+const reply = await eda.sys_MessageBus.rpcCallPublic('noise-level-simulator.v2.3.2', request, 5000);
+if (!reply?.ok)
+	throw new Error(reply?.error || '请先在当前窗口打开声级模拟器 v2.3.2');
+return reply.result;

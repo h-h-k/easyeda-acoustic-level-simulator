@@ -1,0 +1,10 @@
+{
+	"version": 2,
+	"gainDb": 40,
+	"outputMode": "single-ended",
+	"calibration": {
+		"referenceSplDb": 60,
+		"referenceMv": 20,
+		"measuredNoiseMv": 2
+	}
+}

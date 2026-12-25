@@ -1,0 +1,14 @@
+{
+	"method": "simulate",
+	"input": {
+		"splDb": 60,
+		"sensitivityMvPa": 5,
+		"micSnrDb": 70,
+		"gainDb": 40,
+		"maxOutputVrms": 1,
+		"outputMode": "single-ended",
+		"measuredNoiseMv": 2,
+		"referenceSplDb": 60,
+		"referenceMv": 20
+	}
+}

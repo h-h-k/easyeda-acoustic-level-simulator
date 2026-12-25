@@ -1,0 +1,34 @@
+{
+	"method": "simulate",
+	"input": {
+		"splDb": 65,
+		"sensitivityMvPa": 10,
+		"micSnrDb": 67,
+		"snrWeighting": "A",
+		"gainDb": 20,
+		"noiseGain": 11,
+		"parallelOhm": 9090,
+		"opAmpNoiseNv": 8,
+		"flickerHz": 100,
+		"noiseMinHz": 20,
+		"sourceOhm": 1000,
+		"highPassHz": 50,
+		"gbwHz": 2000000,
+		"stages": [
+			{
+				"gainDb": 12,
+				"opAmpNoiseNv": 10,
+				"lowPassHz": 8000
+			}
+		],
+		"maxOutputVrms": 1,
+		"outputMode": "adc",
+		"adcVref": 3.3,
+		"adcBits": 12,
+		"oversamplingRatio": 4,
+		"digitalLowPassHz": 8000,
+		"adcBiasV": 1.6,
+		"spectrum": "pink",
+		"weighting": "A"
+	}
+}

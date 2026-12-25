@@ -1,0 +1,11 @@
+{
+	"method": "sweep",
+	"input": {
+		"levels": [null, 0, 30, 60, 85, 94, 114],
+		"sensitivityMvPa": 5,
+		"micSnrDb": 70,
+		"gainDb": 40,
+		"maxOutputVrms": 1,
+		"outputMode": "single-ended"
+	}
+}

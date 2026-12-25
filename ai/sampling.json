@@ -1,0 +1,15 @@
+{
+	"method": "sampleAdc",
+	"input": {
+		"splDb": null,
+		"sensitivityMvPa": 8,
+		"micSnrDb": 68,
+		"gainDb": 34,
+		"opAmpNoiseNv": 8,
+		"maxOutputVrms": 1,
+		"outputMode": "adc",
+		"adcBits": 12,
+		"adcVref": 3.3,
+		"sampling": { "sampleRateHz": 48000, "sampleCount": 4096, "seed": 17 }
+	}
+}

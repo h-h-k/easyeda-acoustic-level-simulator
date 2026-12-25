@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声学前端与声级模拟器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#202c40;font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1280px;margin:auto;padding:16px 21px}header,.row,.between,.actions{display:flex;align-items:center;gap:10px}header,.between{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:19px}h2{font-size:14px}small,.hint{color:#536279;font-size:12px}
+main{padding-top:0;display:grid;grid-template-columns:37% 1fr;gap:16px;align-items:start}
+section{min-width:0;background:white;border:1px solid #dce2eb;border-radius:10px;padding:17px}
+.right{display:grid;gap:13px;min-width:0}
+.logo{background:#1d58c5;border-radius:10px;padding:7px;display:block}
+button,select,input{font:inherit;color:inherit;min-width:0;border:1px solid #dce2eb;border-radius:7px;padding:7px 10px;background:white}
+button{cursor:pointer;white-space:nowrap}button:hover,button[aria-pressed=true]{color:#1d58c5;border-color:#1d58c5;background:#eaf1ff}
+button:disabled{opacity:.55}button.primary{color:white;background:#1d58c5;border-color:#1d58c5}
+select,input{width:100%;margin-top:5px;padding:6px 8px}input:invalid{border-color:#ca6125}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 12px;margin:12px 0}
+label{color:#536279;font-size:12px}label input,label select{color:#202c40;font-size:14px}
+.divider{height:1px;background:#dce2eb;margin:15px 0}
+.hero{padding:16px 20px}.hero h2{font-weight:600}.level{font-size:32px;line-height:1;font-weight:600;letter-spacing:-1px;color:#1d58c5}
+.hero .between{min-height:36px}.hero .row{align-items:baseline}
+input[type=range]{padding:0;cursor:pointer;accent-color:#1d58c5;margin:12px 0 0}
+.ticks{display:flex;justify-content:space-between;color:#536279;font-size:11px;margin:0 3px 11px}
+.actions{gap:6px;flex-wrap:wrap}.hero button{font-size:12px;padding:5px 10px}
+button[aria-pressed=true]{background:#1d58c5;border-color:#1d58c5;color:white}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px;margin:15px 0 8px}
+.stats strong{display:block;font:600 21px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;color:#202c40;overflow-wrap:anywhere}
+.stats div:first-child strong{color:#1d58c5}
+#state{background:#eaf1ff;color:#1d58c5;font-size:12px;border-radius:6px;padding:3px 8px}#state.warn,.warn{color:#9e491d;background:#fff0df}
+#plot{width:100%;display:block;max-height:218px;margin-top:8px;cursor:crosshair}
+.legend{font-size:11px;color:#536279}.legend i{display:inline-block;width:11px;border-top:3px solid #1d58c5;vertical-align:middle;margin:0 4px 0 10px}
+.legend i:last-of-type{border-top:2px dashed #dce2eb}
+#source,#gainInfo,#message{font-size:12px;line-height:1.55;margin-top:9px;overflow-wrap:anywhere}
+#source{color:#536279}#gainInfo{color:#1d58c5}
+details{margin-top:9px}summary{cursor:pointer;color:#1d58c5;font-size:12px}
+#parts{max-height:155px;overflow:auto}#parts div{padding:5px 0;border-bottom:1px solid #dce2eb;overflow-wrap:anywhere;font-size:12px}
+#api{padding:10px;background:#f5f7fa;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:850px){main{grid-template-columns:1fr}header{flex-wrap:wrap}.right{grid-row:1}.stats strong{font-size:16px}main,header{padding-left:12px;padding-right:12px}}
+@media(max-width:500px){.stats{grid-template-columns:1fr 1fr}.between{flex-wrap:wrap}}
+
+#model{max-width:245px;margin:0;font-weight:600;background:#f5f7fa;color:#1d58c5}
+#params>details,#board>details,#profile{border-top:1px solid #dce2eb;padding:10px 0;margin-top:3px}
+#params summary,#board summary,#profile summary{font-weight:600;font-size:13px}
+#budget{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px;border-radius:10px;background:#f5f7fa;margin-top:9px;color:#202c40}
+#budget b{display:block;color:#202c40;font-size:14px}
+#budget div{min-width:0;overflow-wrap:anywhere}
+#budget i{display:block;background:#dce2eb;height:4px;border-radius:3px;margin-top:5px}
+#budget em{display:block;height:100%;border-radius:3px;background:#1d58c5}
+#budget div:nth-child(2) em{background:#1d58c5}#budget div:last-child em{background:#1d58c5}
+#notes{color:#536279;margin-top:7px}
+textarea{width:100%;min-height:82px;border-radius:8px;border:1px solid #dce2eb;resize:vertical;font:12px/1.5 Consolas,monospace}
+#json{min-height:140px}#profile .actions{margin:8px 0}
+#stages>div{background:#f5f7fa;padding:10px;border-radius:10px;margin-bottom:8px}
+#stages strong,#firstStage{overflow-wrap:anywhere;color:#202c40}#stages button{padding:3px 8px}
+#signal{margin-top:11px;padding:10px 0 0;border-top:1px solid #dce2eb}
+#details{color:#536279;padding-top:5px}
+#privacy{color:#1d58c5;background:#eaf1ff;padding:5px 10px;border-radius:12px;font-size:12px}#profileStatus{overflow-wrap:anywhere}
+@media(min-width:851px) and (min-height:810px){.right{position:sticky;top:8px}}
+@media(min-width:851px) and (max-height:809px){header{padding:9px 18px}.hero{padding:9px 16px}.right{gap:9px;position:sticky;top:4px}.right section:not(.hero){padding:12px 16px}#plot{max-height:171px}.stats{margin:8px 0 4px;gap:6px}#budget{padding:6px 10px}.level{font-size:33px}}
+@media(max-width:1000px){header{flex-wrap:wrap}}
+@media(max-width:500px){#budget{grid-template-columns:1fr 1fr}.grid{gap:7px}.stats strong{font-size:15px}}
+#confidence{background:#eaf1ff;color:#1d58c5;font-size:12px;padding:8px 11px;border-radius:8px;margin:9px 0;overflow-wrap:anywhere}
+#confidence.pending{background:#f5f7fa;color:#536279}
+#quality{font-weight:600}#explain:empty,#scanMessage:empty{display:none}
+#scanMessage,#routes{font-size:12px;margin-bottom:12px;overflow-wrap:anywhere}
+#scanMessage{color:#1d58c5}#routes{padding:10px 12px;border:1px solid #dce2eb;border-radius:10px;background:#f5f7fa}
+#routes select{width:100%;margin:7px 0;font-weight:600}#routes button{font-size:12px;padding:5px 8px}
+#pathDetails{max-height:210px;overflow:auto;color:#536279;line-height:1.55}
+.pathHead,.step{font-weight:600;color:#202c40}.step{margin-top:5px}.spec{color:#1d58c5}
+#actionNote{margin-top:7px;color:#536279}
+.tag{display:inline-block;font-size:10px;color:#536279;background:#f5f7fa;border-radius:4px;padding:0 4px;margin-left:4px}
+.tag[data-set=true]{background:#eaf1ff;color:#1d58c5}
+#libraryBox{margin-bottom:10px;font-size:12px;color:#536279}
+#diagnosis{font-weight:600;color:#202c40;margin-top:12px}
+#precision{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}
+#precision span{flex:1;min-width:64px;padding:5px;border-radius:6px;background:#f5f7fa;color:#202c40;text-align:center;font-size:12px}
+#precision span.active{background:#1d58c5;color:#fff}
+#precision b{display:block;font-size:14px}
+#precisionNote{margin-top:4px}
+#budget{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+#budget b{font-size:13px}
+#samplingAlert{color:#92400e;background:#fff5e8;padding:6px 9px;border-radius:6px;margin-top:6px}
+#samplingAlert:empty,#precision:empty,#diagnosis:empty{display:none}
+
+#guide,#access{margin:0 0 12px;font-size:12px}
+#guide p,#access p{margin:6px 0}
+#guide .actions{margin-top:8px}
+#guide select{flex:1;margin:0;width:auto}
+#guide button,#access button,#report button{font-size:12px;padding:5px 9px}
+#routeStatus{font-weight:600;color:#1d58c5}
+#access button[aria-pressed=true]{outline:2px solid #dce2eb}
+#access[open],#guide[open]{border-bottom:1px solid #dce2eb;padding-bottom:12px}
+#budget{margin:6px 0;padding:8px 10px;font-size:12px}
+#precision span{padding:4px}
+#report{padding-top:12px;border-top:1px solid #dce2eb;margin-top:12px}
+#samplePane{border-top:1px solid #dce2eb;margin-top:13px;padding-top:11px}
+#samplePane .grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#sampleMsg{font-size:13px;margin-top:9px;overflow-wrap:anywhere}
+#hist{height:64px;display:flex;align-items:flex-end;gap:3px;background:#f5f7fa;margin:6px 0;justify-content:center}
+#hist:empty{display:none}
+#hist i{background:#1d58c5;flex:1;max-width:46px;border-radius:3px 3px 0 0}
+#reportText{height:94px;margin-top:6px}
+#notes:empty,.hint:empty{display:none}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1d58c5;outline-offset:2px}
+</style></head>
+<body><header><div class="row"><svg width="37" height="37" class="logo" viewBox="0 0 26 26" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M2 11v4m4-8v12m5-16v20m5-15v10m4-13v16m4-10v4"/></svg><h1>声学前端与声级模拟器</h1></div><span id="privacy">v2.3.2 公开测试版</span>
+<div class="actions"><button id="reset" title="清空面板内的参数、校准及图页记录">重置面板</button><button id="readParts" class="primary">读取当前原理图</button></div></header>
+<main><section>
+<details id="guide"><summary>快速入门与通用示例</summary>
+<p>① 打开一张原理图，点「读取当前原理图」。核对输入、输出和各级器件，选择要计算的路径并应用。也可直接手填。</p>
+<p>② 填写实装咪头灵敏度和信噪比，核对运放噪声、输出摆幅和 ADC 位数。标为默认的参数只供演示。</p>
+<p>③ 点「无外声」看底噪，对比位数或展开逐点采样。用已知声级核对结果，导出前请检查内容。</p>
+<div class="actions"><select id="example" aria-label="通用电路示例"><option>单端同相放大</option><option>差分双臂输出</option><option>两级放大接 ADC</option></select><button id="useExample">载入示例</button></div>
+<p class="hint">载入会替换当前参数并清除校准。需要保留时请先导出方案。</p></details>
+<details id="access"><summary id="grantTitle">AI 读图 · 已关闭</summary>
+<p>仅对当前工程的当前图页授权，允许本窗口中其他扩展和脚本读取本页器件、分析所属原理图所有图页的网络与器件。只在信任调用方时开启。</p>
+<button id="grant" aria-pressed="false">允许 10 分钟</button> <button id="syncGrant">刷新状态</button><p id="grantStatus" role="status" class="hint">手动读图和纯计算无需授权。</p></details>
+<div id="scanMessage"  role="status"></div>
+<div id="routes" hidden>
+<div class="between"><h2>信号链</h2><button class="primary" id="applyRoute">应用路径</button></div>
+<select id="route" aria-label="选择输出网络"></select>
+<div id="routeStatus"></div><details><summary>检查各级器件与连接</summary><div id="pathDetails"></div><button id="forgetAmps">清除手填器件记忆</button></details><p id="actionNote" role="status"></p></div>
+<details id="libraryBox"><summary>本地器件参数库 · 可选</summary>
+<p class="hint">按大写完整型号匹配。填写后重新读取原理图。仅输入数值，电压噪声单位 nV/√Hz，增益带宽积单位 Hz。</p>
+<textarea id="library" aria-label="本地参数库" placeholder='{"AMP-A":{"opAmpNoiseNv":8,"gbwHz":2000000}}'></textarea></details>
+<div id="params"><div class="between"><h2>咪头参数</h2><select style="width:auto;margin:0;padding:3px 6px" id="units" aria-label="灵敏度单位"><option>mV/Pa</option><option>dBV/Pa</option></select></div>
+<div class="grid"><label>灵敏度<span class="tag" id="tag-sensitivity"></span><input id="sensitivity" type="number" step="any" value="5"></label><label>信噪比 · dB @ 94<span class="tag" id="tag-snr"></span><input id="snr" type="number" step="any" value="70"></label></div>
+<div class="grid"><label>声谱<select id="spectrum"><option value="tone">单频</option><option value="pink">粉红噪声</option><option value="white">白噪声</option><option value="custom">自定义频谱</option></select></label><label>示值计权<select id="weighting"><option>Z</option><option>A</option><option>C</option></select></label></div>
+<div class="grid"><label id="toneLabel">频率 · Hz<input id="frequency" type="number" value="1000"></label><label>峰值系数 · 倍<input id="crest" type="number" step="any" placeholder="自动"></label></div>
+<div class="grid" id="band" hidden><label>声谱下限 · Hz<input id="minHz" type="number" value="20"></label><label>声谱上限 · Hz<input id="maxHz" type="number" value="20000"></label></div>
+<div id="customBand" hidden><label>频带中心 Hz 与各带声级 dB<textarea id="bands" placeholder="125, 62&#10;1000, 57&#10;4000, 48"></textarea></label><p class="hint">每行一对，频率递增。按功率归一后用滑块设总声级。</p><button id="bandTotal">使用各带合成总声级</button></div>
+<details><summary>咪头频响表 · 可选</summary><label>频率 Hz 与响应 dB<textarea id="response" placeholder="100, -5&#10;1000, 0&#10;8000, 2"></textarea></label><p class="hint">每行一对，以 1 kHz 归一。频率对数插值，表外沿用端点。留空按平坦响应。</p></details>
+<div class="divider"></div><h2>运放与信号链</h2>
+<div class="grid"><label>增益来源<select id="topology"><option value="manual">手填增益</option><option value="non-inverting">同相放大</option><option value="inverting">反相放大</option></select></label>
+<label>电压增益 · dB<input id="gain" type="number" step="any" value="40"></label></div>
+<div class="grid" id="resistors" hidden><label>反馈 Rf · Ω<input id="rf" value="100k" list="refs"></label><label>输入或接地 Rg · Ω<input id="rg" value="10k" list="refs"></label></div>
+<datalist id="refs"></datalist>
+<div id="gainInfo"></div>
+<div class="hint" id="firstStage"></div><div class="grid"><label>运放电压噪声 · nV/√Hz<input id="en" type="number" step="any" value="0" title="填 0 表示忽略此项，请按运放手册填写"></label><label>噪声积分上限 · Hz<input id="bw" type="number" step="any" value="20000"></label></div>
+<details><summary>频响、器件噪声与多级放大</summary>
+<div class="grid">
+<label>咪头过载 · dB SPL<input type="number" id="aop" placeholder="可选"></label>
+<label>SNR 计权<select id="snrWeight"><option>Z</option><option>A</option></select></label>
+<label>一级高通 · Hz<input type="number" id="hp" value="0"></label>
+<label>一级低通 · Hz<input type="number" id="lp" value="0"></label>
+<label>低通 Q · 二阶可选<input id="q" type="number" step="any" placeholder="留空按一阶"></label>
+<label>增益带宽积 · MHz<input type="number" id="gbw" step="any" value="0"></label>
+<label>环境温度 · ℃<input type="number" id="temp" value="25"></label>
+<label>噪声积分下限 · Hz<input id="noiseMin" type="number" step="any" placeholder="自动"></label>
+<label>一级 1/f 拐点 · Hz<input id="flicker" type="number" step="any" value="0"></label>
+<label>同相端源电阻 · Ω<input id="rs" type="number" step="any" value="0"></label>
+<label id="currentLabel">电流噪声 · pA/√Hz<input type="number" id="current" value="0"></label>
+<label id="resLabel">Rf ∥ Rg · Ω<input type="number" id="req" value="0"></label><label id="noiseLabel">噪声增益 · 倍<input type="number" id="ng" step="any" placeholder="自动"></label><label>一级上限 · Vrms<input type="number" id="stageLimit" placeholder="可选" step="any"></label>
+</div><p class="hint">频率填 0 可忽略该极点。按电阻求增益时自动折算热噪声与电流噪声。手填时需提供反馈并联阻值。同相端仅填尚未计入的源电阻。启用电压 1/f 噪声后积分下限默认 1 Hz，其余默认 0 Hz。</p>
+<div id="stages"></div><button id="add">＋ 追加放大级</button></details>
+<h2>输出设置</h2>
+<div class="grid"><label>输出方式<select id="outputMode"><option value="single-ended">单端</option><option value="differential">差分</option><option value="adc">ADC 单端</option></select></label><label>线性上限 · Vrms<span class="tag" id="tag-maxOutput"></span><input id="maxOutput" type="number" step="any" value="1"></label></div>
+<div class="grid" id="adc" hidden><label>参考电压 · V<span class="tag" id="tag-vref"></span><input id="vref" type="number" step="any" value="3.3"></label><label>ADC 位数<span class="tag" id="tag-bits"></span><input id="bits" type="number" value="10"></label>
+<label>直流偏置 · V<input id="bias" type="number" placeholder="默认 Vref / 2" step="any"></label>
+<label>ADC 总噪声 · 码 RMS<input id="counts" type="number" placeholder="默认 0.289" step="any"></label>
+<label>过采样倍数<input id="osr" type="number" value="1" min="1" step="1" max="65536"></label>
+<label>理想数字低通 · Hz<input id="digitalLp" type="number" min="1000" placeholder="留空关闭" step="any"></label>
+<p class="hint" style="grid-column:1/-1">过采样以两倍噪声积分上限为基准，只降低独立的 ADC 白噪声。数字低通须保留 1 kHz。ADC 总噪声填处理前的值。</p></div>
+<p class="hint" id="modeHint"></p>
+<details id="calibration"><summary>用实测电压校准</summary>
+<div class="grid"><label>参考声级 · dB SPL<input id="refSpl" type="number" step="any" placeholder="如 94"></label><label>参考总输出 · mVrms<input id="refMv" type="number" step="any" placeholder="1 kHz 实测"></label></div>
+<label>无外声本底 · mVrms<input id="blank" type="number" step="any" placeholder="可单填，替代理论模拟噪声"></label>
+<p class="hint">填同一配置下输出端去直流后的交流有效值。请勿把普通环境背景当成本底。更换增益、咪头或输出方式后需重新校准。</p>
+<button id="clearCal">清除校准</button></details>
+</div>
+<details id="profile"><summary>本地方案与校准文件</summary>
+<p class="hint">选取 JSON 或粘贴内容，点应用后只在当前面板生效。导出前请核对校准值，文件可能含个人测量数据。</p>
+<div class="actions"><button id="pick">选择文件</button><button id="load" class="primary">应用配置</button><button id="export">生成配置</button><button id="saveFile">另存 JSON</button></div>
+<input hidden id="localFile" type="file" accept=".json,application/json"><textarea id="json" aria-label="参数方案 JSON" placeholder="粘贴方案或单独的校准记录"></textarea><p class="hint" role="status" id="profileStatus"></p></details>
+<div class="divider"></div><h2>原理图器件</h2>
+<p id="source" role="status">读取图页后，选择 Rf 和 Rg 可计算单级增益。</p>
+<details id="partsArea" hidden><summary id="count"></summary><div id="parts"></div></details>
+<details id="aiBox"><summary>AI 调用示例</summary><p class="hint">生成时包含当前参数及已应用的校准值。仅在本地显示，复制前请核对。</p><button id="makeApi">生成当前调用代码</button><pre id="api"></pre></details>
+</section>
+<div class="right">
+<section class="hero"><div class="between"><h2>环境声压级</h2><div class="row"><strong class="level" id="splValue">60</strong><small id="splUnit">dB SPL</small></div></div>
+<input id="spl" aria-label="声压级 dB SPL" type="range" min="0" max="140" step="0.1" value="60">
+<div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span><span>140</span></div>
+<div class="actions"><button data-spl="off">无外声</button><button data-spl="30">安静 30</button><button data-spl="60">交谈 60</button><button data-spl="85">街道 85</button><button data-spl="94">校准 94</button><button data-spl="114">高声压 114</button></div>
+</section>
+<section>
+<div class="between"><h2>模拟结果</h2><span id="state" role="status"></span></div>
+<div id="confidence" role="status"><div id="quality"></div><div id="explain"></div></div><div class="stats">
+<div><small id="readLabel">含噪示值 · dB SPL</small><strong id="reading"></strong></div><div><small>信号输出 · Vrms</small><strong id="output"></strong></div><div><small id="floorLabel">系统底噪 · dB SPL</small><strong id="floor"></strong></div>
+<div><small id="micLabel">咪头信号 · mVrms</small><strong id="mic"></strong></div><div><small id="extraTitle"></small><strong id="extra"></strong></div><div><small id="marginLabel">输出余量 · dB</small><strong id="margin"></strong></div>
+</div><p id="message" class="hint"></p>
+<div id="diagnosis"></div><div id="budget"></div><p class="hint" id="samplingAlert"></p>
+<div id="precision" aria-label="ADC 位数与底噪对比"></div><p class="hint" id="precisionNote"></p><p id="details" class="hint"></p><details id="checks"><summary id="checkTitle">查看模型提示</summary><p id="notes" class="hint"></p></details>
+<details id="samplePane" hidden><summary>ADC 逐点采样 · 原始码</summary>
+<div class="grid"><label>采样率 · Hz<input id="rate" type="number" value="48000"></label><label>窗口点数<input id="samples" type="number" value="4096"></label><label>偏移 · 码<input id="offset" type="number" step="0.05" value="0"></label><label>转换噪声 · 码 RMS<input id="jitter" type="number" step="0.01" value="0"></label></div>
+<p class="hint">无外声或单频。模拟本底按独立高斯噪声生成，按最近码取整并去直流。使用 Z 计权，单独填写转换噪声。这里不叠加 ADC 总噪声、过采样和数字低通。</p>
+<div class="actions"><button class="primary" id="sampleNow">运行采样</button><button id="sampleAgain">换一组噪声</button></div>
+<div id="sampleMsg" role="status"></div><div id="hist" role="img" aria-label="ADC 原始码分布"></div><p id="sampleHint" class="hint"></p></details>
+<div id="signal" class="between"><h2>输入与示值关系</h2><div class="legend"><i></i>含噪示值<i></i>理想响应</div></div>
+<svg id="plot" viewBox="0 0 570 202" role="img" aria-label="横轴为输入声级，纵轴为估算示值，单位 dB SPL"></svg>
+<p class="hint" id="caption"></p>
+<div id="report"><div class="actions"><button id="saveCsv">导出声级扫描 CSV</button><button id="saveReport">导出结果 JSON</button><button id="copyReport">显示可复制结果</button></div>
+<p id="exportNote" class="hint" role="status">导出包含计算参数，请妥善保管。</p><textarea id="reportText" aria-label="结果 JSON" hidden readonly></textarea></div>
+</section></div></main><script>/* BUNDLE */</script></body></html>

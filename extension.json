@@ -1,0 +1,83 @@
+{
+	"name": "noise-level-simulator",
+	"uuid": "8cf60e81143346bab756db1fa846c369",
+	"displayName": "声学前端与声级模拟器",
+	"description": "读取原理图器件并估算咪头与模拟前端的声级输出，同时向 AI 提供可调用的外部接口。",
+	"version": "2.3.2",
+	"publisher": "",
+	"engines": {
+		"eda": "^4.1.0"
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/h-h-k/easyeda-acoustic-level-simulator.git"
+	},
+	"categories": "Other",
+	"keywords": [
+		"声级",
+		"噪声",
+		"麦克风",
+		"仿真",
+		"AI API"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "https://github.com/h-h-k/easyeda-acoustic-level-simulator",
+	"bugs": "https://github.com/h-h-k/easyeda-acoustic-level-simulator/issues",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"home": [
+			{
+				"id": "noise-level-home",
+				"title": "声级模拟器",
+				"menuItems": [
+					{
+						"id": "noise-open-home",
+						"title": "打开声级模拟器",
+						"registerFn": "openSimulator"
+					}
+				]
+			}
+		],
+		"sch": [
+			{
+				"id": "noise-level-sch",
+				"title": "声级模拟器",
+				"menuItems": [
+					{
+						"id": "noise-open-sch",
+						"title": "打开声级模拟器",
+						"registerFn": "openSimulator"
+					},
+					{
+						"id": "noise-read-permit",
+						"title": "允许 AI 读图 10 分钟…",
+						"registerFn": "allowReading"
+					},
+					{
+						"id": "noise-read-stop",
+						"title": "关闭 AI 读图",
+						"registerFn": "stopReading"
+					}
+				]
+			}
+		],
+		"pcb": [
+			{
+				"id": "noise-level-pcb",
+				"title": "声级模拟器",
+				"menuItems": [
+					{
+						"id": "noise-open-pcb",
+						"title": "打开声级模拟器",
+						"registerFn": "openSimulator"
+					}
+				]
+			}
+		]
+	}
+}

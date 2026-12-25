@@ -1,0 +1,1958 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>声学前端与声级模拟器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#202c40;font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,main{max-width:1280px;margin:auto;padding:16px 21px}header,.row,.between,.actions{display:flex;align-items:center;gap:10px}header,.between{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:19px}h2{font-size:14px}small,.hint{color:#536279;font-size:12px}
+main{padding-top:0;display:grid;grid-template-columns:37% 1fr;gap:16px;align-items:start}
+section{min-width:0;background:white;border:1px solid #dce2eb;border-radius:10px;padding:17px}
+.right{display:grid;gap:13px;min-width:0}
+.logo{background:#1d58c5;border-radius:10px;padding:7px;display:block}
+button,select,input{font:inherit;color:inherit;min-width:0;border:1px solid #dce2eb;border-radius:7px;padding:7px 10px;background:white}
+button{cursor:pointer;white-space:nowrap}button:hover,button[aria-pressed=true]{color:#1d58c5;border-color:#1d58c5;background:#eaf1ff}
+button:disabled{opacity:.55}button.primary{color:white;background:#1d58c5;border-color:#1d58c5}
+select,input{width:100%;margin-top:5px;padding:6px 8px}input:invalid{border-color:#ca6125}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px 12px;margin:12px 0}
+label{color:#536279;font-size:12px}label input,label select{color:#202c40;font-size:14px}
+.divider{height:1px;background:#dce2eb;margin:15px 0}
+.hero{padding:16px 20px}.hero h2{font-weight:600}.level{font-size:32px;line-height:1;font-weight:600;letter-spacing:-1px;color:#1d58c5}
+.hero .between{min-height:36px}.hero .row{align-items:baseline}
+input[type=range]{padding:0;cursor:pointer;accent-color:#1d58c5;margin:12px 0 0}
+.ticks{display:flex;justify-content:space-between;color:#536279;font-size:11px;margin:0 3px 11px}
+.actions{gap:6px;flex-wrap:wrap}.hero button{font-size:12px;padding:5px 10px}
+button[aria-pressed=true]{background:#1d58c5;border-color:#1d58c5;color:white}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px;margin:15px 0 8px}
+.stats strong{display:block;font:600 21px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;color:#202c40;overflow-wrap:anywhere}
+.stats div:first-child strong{color:#1d58c5}
+#state{background:#eaf1ff;color:#1d58c5;font-size:12px;border-radius:6px;padding:3px 8px}#state.warn,.warn{color:#9e491d;background:#fff0df}
+#plot{width:100%;display:block;max-height:218px;margin-top:8px;cursor:crosshair}
+.legend{font-size:11px;color:#536279}.legend i{display:inline-block;width:11px;border-top:3px solid #1d58c5;vertical-align:middle;margin:0 4px 0 10px}
+.legend i:last-of-type{border-top:2px dashed #dce2eb}
+#source,#gainInfo,#message{font-size:12px;line-height:1.55;margin-top:9px;overflow-wrap:anywhere}
+#source{color:#536279}#gainInfo{color:#1d58c5}
+details{margin-top:9px}summary{cursor:pointer;color:#1d58c5;font-size:12px}
+#parts{max-height:155px;overflow:auto}#parts div{padding:5px 0;border-bottom:1px solid #dce2eb;overflow-wrap:anywhere;font-size:12px}
+#api{padding:10px;background:#f5f7fa;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:850px){main{grid-template-columns:1fr}header{flex-wrap:wrap}.right{grid-row:1}.stats strong{font-size:16px}main,header{padding-left:12px;padding-right:12px}}
+@media(max-width:500px){.stats{grid-template-columns:1fr 1fr}.between{flex-wrap:wrap}}
+
+#model{max-width:245px;margin:0;font-weight:600;background:#f5f7fa;color:#1d58c5}
+#params>details,#board>details,#profile{border-top:1px solid #dce2eb;padding:10px 0;margin-top:3px}
+#params summary,#board summary,#profile summary{font-weight:600;font-size:13px}
+#budget{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px 12px;border-radius:10px;background:#f5f7fa;margin-top:9px;color:#202c40}
+#budget b{display:block;color:#202c40;font-size:14px}
+#budget div{min-width:0;overflow-wrap:anywhere}
+#budget i{display:block;background:#dce2eb;height:4px;border-radius:3px;margin-top:5px}
+#budget em{display:block;height:100%;border-radius:3px;background:#1d58c5}
+#budget div:nth-child(2) em{background:#1d58c5}#budget div:last-child em{background:#1d58c5}
+#notes{color:#536279;margin-top:7px}
+textarea{width:100%;min-height:82px;border-radius:8px;border:1px solid #dce2eb;resize:vertical;font:12px/1.5 Consolas,monospace}
+#json{min-height:140px}#profile .actions{margin:8px 0}
+#stages>div{background:#f5f7fa;padding:10px;border-radius:10px;margin-bottom:8px}
+#stages strong,#firstStage{overflow-wrap:anywhere;color:#202c40}#stages button{padding:3px 8px}
+#signal{margin-top:11px;padding:10px 0 0;border-top:1px solid #dce2eb}
+#details{color:#536279;padding-top:5px}
+#privacy{color:#1d58c5;background:#eaf1ff;padding:5px 10px;border-radius:12px;font-size:12px}#profileStatus{overflow-wrap:anywhere}
+@media(min-width:851px) and (min-height:810px){.right{position:sticky;top:8px}}
+@media(min-width:851px) and (max-height:809px){header{padding:9px 18px}.hero{padding:9px 16px}.right{gap:9px;position:sticky;top:4px}.right section:not(.hero){padding:12px 16px}#plot{max-height:171px}.stats{margin:8px 0 4px;gap:6px}#budget{padding:6px 10px}.level{font-size:33px}}
+@media(max-width:1000px){header{flex-wrap:wrap}}
+@media(max-width:500px){#budget{grid-template-columns:1fr 1fr}.grid{gap:7px}.stats strong{font-size:15px}}
+#confidence{background:#eaf1ff;color:#1d58c5;font-size:12px;padding:8px 11px;border-radius:8px;margin:9px 0;overflow-wrap:anywhere}
+#confidence.pending{background:#f5f7fa;color:#536279}
+#quality{font-weight:600}#explain:empty,#scanMessage:empty{display:none}
+#scanMessage,#routes{font-size:12px;margin-bottom:12px;overflow-wrap:anywhere}
+#scanMessage{color:#1d58c5}#routes{padding:10px 12px;border:1px solid #dce2eb;border-radius:10px;background:#f5f7fa}
+#routes select{width:100%;margin:7px 0;font-weight:600}#routes button{font-size:12px;padding:5px 8px}
+#pathDetails{max-height:210px;overflow:auto;color:#536279;line-height:1.55}
+.pathHead,.step{font-weight:600;color:#202c40}.step{margin-top:5px}.spec{color:#1d58c5}
+#actionNote{margin-top:7px;color:#536279}
+.tag{display:inline-block;font-size:10px;color:#536279;background:#f5f7fa;border-radius:4px;padding:0 4px;margin-left:4px}
+.tag[data-set=true]{background:#eaf1ff;color:#1d58c5}
+#libraryBox{margin-bottom:10px;font-size:12px;color:#536279}
+#diagnosis{font-weight:600;color:#202c40;margin-top:12px}
+#precision{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}
+#precision span{flex:1;min-width:64px;padding:5px;border-radius:6px;background:#f5f7fa;color:#202c40;text-align:center;font-size:12px}
+#precision span.active{background:#1d58c5;color:#fff}
+#precision b{display:block;font-size:14px}
+#precisionNote{margin-top:4px}
+#budget{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+#budget b{font-size:13px}
+#samplingAlert{color:#92400e;background:#fff5e8;padding:6px 9px;border-radius:6px;margin-top:6px}
+#samplingAlert:empty,#precision:empty,#diagnosis:empty{display:none}
+
+#guide,#access{margin:0 0 12px;font-size:12px}
+#guide p,#access p{margin:6px 0}
+#guide .actions{margin-top:8px}
+#guide select{flex:1;margin:0;width:auto}
+#guide button,#access button,#report button{font-size:12px;padding:5px 9px}
+#routeStatus{font-weight:600;color:#1d58c5}
+#access button[aria-pressed=true]{outline:2px solid #dce2eb}
+#access[open],#guide[open]{border-bottom:1px solid #dce2eb;padding-bottom:12px}
+#budget{margin:6px 0;padding:8px 10px;font-size:12px}
+#precision span{padding:4px}
+#report{padding-top:12px;border-top:1px solid #dce2eb;margin-top:12px}
+#samplePane{border-top:1px solid #dce2eb;margin-top:13px;padding-top:11px}
+#samplePane .grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+#sampleMsg{font-size:13px;margin-top:9px;overflow-wrap:anywhere}
+#hist{height:64px;display:flex;align-items:flex-end;gap:3px;background:#f5f7fa;margin:6px 0;justify-content:center}
+#hist:empty{display:none}
+#hist i{background:#1d58c5;flex:1;max-width:46px;border-radius:3px 3px 0 0}
+#reportText{height:94px;margin-top:6px}
+#notes:empty,.hint:empty{display:none}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #1d58c5;outline-offset:2px}
+</style></head>
+<body><header><div class="row"><svg width="37" height="37" class="logo" viewBox="0 0 26 26" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M2 11v4m4-8v12m5-16v20m5-15v10m4-13v16m4-10v4"/></svg><h1>声学前端与声级模拟器</h1></div><span id="privacy">v2.3.2 公开测试版</span>
+<div class="actions"><button id="reset" title="清空面板内的参数、校准及图页记录">重置面板</button><button id="readParts" class="primary">读取当前原理图</button></div></header>
+<main><section>
+<details id="guide"><summary>快速入门与通用示例</summary>
+<p>① 打开一张原理图，点「读取当前原理图」。核对输入、输出和各级器件，选择要计算的路径并应用。也可直接手填。</p>
+<p>② 填写实装咪头灵敏度和信噪比，核对运放噪声、输出摆幅和 ADC 位数。标为默认的参数只供演示。</p>
+<p>③ 点「无外声」看底噪，对比位数或展开逐点采样。用已知声级核对结果，导出前请检查内容。</p>
+<div class="actions"><select id="example" aria-label="通用电路示例"><option>单端同相放大</option><option>差分双臂输出</option><option>两级放大接 ADC</option></select><button id="useExample">载入示例</button></div>
+<p class="hint">载入会替换当前参数并清除校准。需要保留时请先导出方案。</p></details>
+<details id="access"><summary id="grantTitle">AI 读图 · 已关闭</summary>
+<p>仅对当前工程的当前图页授权，允许本窗口中其他扩展和脚本读取本页器件、分析所属原理图所有图页的网络与器件。只在信任调用方时开启。</p>
+<button id="grant" aria-pressed="false">允许 10 分钟</button> <button id="syncGrant">刷新状态</button><p id="grantStatus" role="status" class="hint">手动读图和纯计算无需授权。</p></details>
+<div id="scanMessage"  role="status"></div>
+<div id="routes" hidden>
+<div class="between"><h2>信号链</h2><button class="primary" id="applyRoute">应用路径</button></div>
+<select id="route" aria-label="选择输出网络"></select>
+<div id="routeStatus"></div><details><summary>检查各级器件与连接</summary><div id="pathDetails"></div><button id="forgetAmps">清除手填器件记忆</button></details><p id="actionNote" role="status"></p></div>
+<details id="libraryBox"><summary>本地器件参数库 · 可选</summary>
+<p class="hint">按大写完整型号匹配。填写后重新读取原理图。仅输入数值，电压噪声单位 nV/√Hz，增益带宽积单位 Hz。</p>
+<textarea id="library" aria-label="本地参数库" placeholder='{"AMP-A":{"opAmpNoiseNv":8,"gbwHz":2000000}}'></textarea></details>
+<div id="params"><div class="between"><h2>咪头参数</h2><select style="width:auto;margin:0;padding:3px 6px" id="units" aria-label="灵敏度单位"><option>mV/Pa</option><option>dBV/Pa</option></select></div>
+<div class="grid"><label>灵敏度<span class="tag" id="tag-sensitivity"></span><input id="sensitivity" type="number" step="any" value="5"></label><label>信噪比 · dB @ 94<span class="tag" id="tag-snr"></span><input id="snr" type="number" step="any" value="70"></label></div>
+<div class="grid"><label>声谱<select id="spectrum"><option value="tone">单频</option><option value="pink">粉红噪声</option><option value="white">白噪声</option><option value="custom">自定义频谱</option></select></label><label>示值计权<select id="weighting"><option>Z</option><option>A</option><option>C</option></select></label></div>
+<div class="grid"><label id="toneLabel">频率 · Hz<input id="frequency" type="number" value="1000"></label><label>峰值系数 · 倍<input id="crest" type="number" step="any" placeholder="自动"></label></div>
+<div class="grid" id="band" hidden><label>声谱下限 · Hz<input id="minHz" type="number" value="20"></label><label>声谱上限 · Hz<input id="maxHz" type="number" value="20000"></label></div>
+<div id="customBand" hidden><label>频带中心 Hz 与各带声级 dB<textarea id="bands" placeholder="125, 62&#10;1000, 57&#10;4000, 48"></textarea></label><p class="hint">每行一对，频率递增。按功率归一后用滑块设总声级。</p><button id="bandTotal">使用各带合成总声级</button></div>
+<details><summary>咪头频响表 · 可选</summary><label>频率 Hz 与响应 dB<textarea id="response" placeholder="100, -5&#10;1000, 0&#10;8000, 2"></textarea></label><p class="hint">每行一对，以 1 kHz 归一。频率对数插值，表外沿用端点。留空按平坦响应。</p></details>
+<div class="divider"></div><h2>运放与信号链</h2>
+<div class="grid"><label>增益来源<select id="topology"><option value="manual">手填增益</option><option value="non-inverting">同相放大</option><option value="inverting">反相放大</option></select></label>
+<label>电压增益 · dB<input id="gain" type="number" step="any" value="40"></label></div>
+<div class="grid" id="resistors" hidden><label>反馈 Rf · Ω<input id="rf" value="100k" list="refs"></label><label>输入或接地 Rg · Ω<input id="rg" value="10k" list="refs"></label></div>
+<datalist id="refs"></datalist>
+<div id="gainInfo"></div>
+<div class="hint" id="firstStage"></div><div class="grid"><label>运放电压噪声 · nV/√Hz<input id="en" type="number" step="any" value="0" title="填 0 表示忽略此项，请按运放手册填写"></label><label>噪声积分上限 · Hz<input id="bw" type="number" step="any" value="20000"></label></div>
+<details><summary>频响、器件噪声与多级放大</summary>
+<div class="grid">
+<label>咪头过载 · dB SPL<input type="number" id="aop" placeholder="可选"></label>
+<label>SNR 计权<select id="snrWeight"><option>Z</option><option>A</option></select></label>
+<label>一级高通 · Hz<input type="number" id="hp" value="0"></label>
+<label>一级低通 · Hz<input type="number" id="lp" value="0"></label>
+<label>低通 Q · 二阶可选<input id="q" type="number" step="any" placeholder="留空按一阶"></label>
+<label>增益带宽积 · MHz<input type="number" id="gbw" step="any" value="0"></label>
+<label>环境温度 · ℃<input type="number" id="temp" value="25"></label>
+<label>噪声积分下限 · Hz<input id="noiseMin" type="number" step="any" placeholder="自动"></label>
+<label>一级 1/f 拐点 · Hz<input id="flicker" type="number" step="any" value="0"></label>
+<label>同相端源电阻 · Ω<input id="rs" type="number" step="any" value="0"></label>
+<label id="currentLabel">电流噪声 · pA/√Hz<input type="number" id="current" value="0"></label>
+<label id="resLabel">Rf ∥ Rg · Ω<input type="number" id="req" value="0"></label><label id="noiseLabel">噪声增益 · 倍<input type="number" id="ng" step="any" placeholder="自动"></label><label>一级上限 · Vrms<input type="number" id="stageLimit" placeholder="可选" step="any"></label>
+</div><p class="hint">频率填 0 可忽略该极点。按电阻求增益时自动折算热噪声与电流噪声。手填时需提供反馈并联阻值。同相端仅填尚未计入的源电阻。启用电压 1/f 噪声后积分下限默认 1 Hz，其余默认 0 Hz。</p>
+<div id="stages"></div><button id="add">＋ 追加放大级</button></details>
+<h2>输出设置</h2>
+<div class="grid"><label>输出方式<select id="outputMode"><option value="single-ended">单端</option><option value="differential">差分</option><option value="adc">ADC 单端</option></select></label><label>线性上限 · Vrms<span class="tag" id="tag-maxOutput"></span><input id="maxOutput" type="number" step="any" value="1"></label></div>
+<div class="grid" id="adc" hidden><label>参考电压 · V<span class="tag" id="tag-vref"></span><input id="vref" type="number" step="any" value="3.3"></label><label>ADC 位数<span class="tag" id="tag-bits"></span><input id="bits" type="number" value="10"></label>
+<label>直流偏置 · V<input id="bias" type="number" placeholder="默认 Vref / 2" step="any"></label>
+<label>ADC 总噪声 · 码 RMS<input id="counts" type="number" placeholder="默认 0.289" step="any"></label>
+<label>过采样倍数<input id="osr" type="number" value="1" min="1" step="1" max="65536"></label>
+<label>理想数字低通 · Hz<input id="digitalLp" type="number" min="1000" placeholder="留空关闭" step="any"></label>
+<p class="hint" style="grid-column:1/-1">过采样以两倍噪声积分上限为基准，只降低独立的 ADC 白噪声。数字低通须保留 1 kHz。ADC 总噪声填处理前的值。</p></div>
+<p class="hint" id="modeHint"></p>
+<details id="calibration"><summary>用实测电压校准</summary>
+<div class="grid"><label>参考声级 · dB SPL<input id="refSpl" type="number" step="any" placeholder="如 94"></label><label>参考总输出 · mVrms<input id="refMv" type="number" step="any" placeholder="1 kHz 实测"></label></div>
+<label>无外声本底 · mVrms<input id="blank" type="number" step="any" placeholder="可单填，替代理论模拟噪声"></label>
+<p class="hint">填同一配置下输出端去直流后的交流有效值。请勿把普通环境背景当成本底。更换增益、咪头或输出方式后需重新校准。</p>
+<button id="clearCal">清除校准</button></details>
+</div>
+<details id="profile"><summary>本地方案与校准文件</summary>
+<p class="hint">选取 JSON 或粘贴内容，点应用后只在当前面板生效。导出前请核对校准值，文件可能含个人测量数据。</p>
+<div class="actions"><button id="pick">选择文件</button><button id="load" class="primary">应用配置</button><button id="export">生成配置</button><button id="saveFile">另存 JSON</button></div>
+<input hidden id="localFile" type="file" accept=".json,application/json"><textarea id="json" aria-label="参数方案 JSON" placeholder="粘贴方案或单独的校准记录"></textarea><p class="hint" role="status" id="profileStatus"></p></details>
+<div class="divider"></div><h2>原理图器件</h2>
+<p id="source" role="status">读取图页后，选择 Rf 和 Rg 可计算单级增益。</p>
+<details id="partsArea" hidden><summary id="count"></summary><div id="parts"></div></details>
+<details id="aiBox"><summary>AI 调用示例</summary><p class="hint">生成时包含当前参数及已应用的校准值。仅在本地显示，复制前请核对。</p><button id="makeApi">生成当前调用代码</button><pre id="api"></pre></details>
+</section>
+<div class="right">
+<section class="hero"><div class="between"><h2>环境声压级</h2><div class="row"><strong class="level" id="splValue">60</strong><small id="splUnit">dB SPL</small></div></div>
+<input id="spl" aria-label="声压级 dB SPL" type="range" min="0" max="140" step="0.1" value="60">
+<div class="ticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span><span>120</span><span>140</span></div>
+<div class="actions"><button data-spl="off">无外声</button><button data-spl="30">安静 30</button><button data-spl="60">交谈 60</button><button data-spl="85">街道 85</button><button data-spl="94">校准 94</button><button data-spl="114">高声压 114</button></div>
+</section>
+<section>
+<div class="between"><h2>模拟结果</h2><span id="state" role="status"></span></div>
+<div id="confidence" role="status"><div id="quality"></div><div id="explain"></div></div><div class="stats">
+<div><small id="readLabel">含噪示值 · dB SPL</small><strong id="reading"></strong></div><div><small>信号输出 · Vrms</small><strong id="output"></strong></div><div><small id="floorLabel">系统底噪 · dB SPL</small><strong id="floor"></strong></div>
+<div><small id="micLabel">咪头信号 · mVrms</small><strong id="mic"></strong></div><div><small id="extraTitle"></small><strong id="extra"></strong></div><div><small id="marginLabel">输出余量 · dB</small><strong id="margin"></strong></div>
+</div><p id="message" class="hint"></p>
+<div id="diagnosis"></div><div id="budget"></div><p class="hint" id="samplingAlert"></p>
+<div id="precision" aria-label="ADC 位数与底噪对比"></div><p class="hint" id="precisionNote"></p><p id="details" class="hint"></p><details id="checks"><summary id="checkTitle">查看模型提示</summary><p id="notes" class="hint"></p></details>
+<details id="samplePane" hidden><summary>ADC 逐点采样 · 原始码</summary>
+<div class="grid"><label>采样率 · Hz<input id="rate" type="number" value="48000"></label><label>窗口点数<input id="samples" type="number" value="4096"></label><label>偏移 · 码<input id="offset" type="number" step="0.05" value="0"></label><label>转换噪声 · 码 RMS<input id="jitter" type="number" step="0.01" value="0"></label></div>
+<p class="hint">无外声或单频。模拟本底按独立高斯噪声生成，按最近码取整并去直流。使用 Z 计权，单独填写转换噪声。这里不叠加 ADC 总噪声、过采样和数字低通。</p>
+<div class="actions"><button class="primary" id="sampleNow">运行采样</button><button id="sampleAgain">换一组噪声</button></div>
+<div id="sampleMsg" role="status"></div><div id="hist" role="img" aria-label="ADC 原始码分布"></div><p id="sampleHint" class="hint"></p></details>
+<div id="signal" class="between"><h2>输入与示值关系</h2><div class="legend"><i></i>含噪示值<i></i>理想响应</div></div>
+<svg id="plot" viewBox="0 0 570 202" role="img" aria-label="横轴为输入声级，纵轴为估算示值，单位 dB SPL"></svg>
+<p class="hint" id="caption"></p>
+<div id="report"><div class="actions"><button id="saveCsv">导出声级扫描 CSV</button><button id="saveReport">导出结果 JSON</button><button id="copyReport">显示可复制结果</button></div>
+<p id="exportNote" class="hint" role="status">导出包含计算参数，请妥善保管。</p><textarea id="reportText" aria-label="结果 JSON" hidden readonly></textarea></div>
+</section></div></main><script>"use strict";
+(() => {
+  // src/gain.ts
+  function numberInRange(value, name, min, max) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+      throw new Error(`${name} 必须是 ${min} 到 ${max} 之间的有限数值`);
+    }
+    return value;
+  }
+  function resistorGain(input) {
+    function ohms2(label) {
+      const value = String(label).trim().replace(/\s+/g, "").replace(/(?:ohms?|Ω|Ω)$/i, "");
+      const match = /^(\d+(?:\.\d+)?)(?:([kKMRr])(\d*))?$/.exec(value);
+      if (!match || match[3] && match[1].includes("."))
+        throw new Error(`无法识别阻值 ${label}，示例 10kΩ、4K7、1M`);
+      const result = Number(match[1] + (match[3] ? `.${match[3]}` : "")) * (match[2] === "M" ? 1e6 : /k/i.test(match[2]) ? 1e3 : 1);
+      return numberInRange(result, "电阻 Ω", 1e-3, 1e12);
+    }
+    if (!["inverting", "non-inverting"].includes(input?.topology))
+      throw new Error("请选择反相或同相放大");
+    const rfOhm = ohms2(input.rf);
+    const rgOhm = ohms2(input.rg);
+    const gainLinear = rfOhm / rgOhm + (input.topology === "inverting" ? 0 : 1);
+    return { rfOhm, rgOhm, gainLinear, gainDb: 20 * Math.log10(gainLinear), noiseGain: 1 + rfOhm / rgOhm };
+  }
+
+  // src/network.ts
+  var keys = ["opAmpNoiseNv", "gbwHz", "currentNoisePa", "stageLimitVrms", "sensitivityMvPa", "micSnrDb", "adcBits", "adcVref"];
+  var ti = /* @__PURE__ */ new Map();
+  for (const suffix of ["", "D", "DR", "DGK", "DGKR"]) {
+    ti.set(`OPA1678${suffix}`, { opAmpNoiseNv: 4.5, gbwHz: 16e6 });
+    ti.set(`LM358B${suffix}`, { opAmpNoiseNv: 40, gbwHz: 12e5 });
+  }
+  function specifications(p, library) {
+    const model = p.model.toUpperCase();
+    const vendor = p.props.Manufacturer || "";
+    const base = /^(?:TI\b|Texas Instruments\b|德州仪器)/i.test(vendor) ? ti.get(model) : void 0;
+    const own = Object.prototype.hasOwnProperty.call(library, model) ? library[model] : void 0;
+    const specs = {};
+    const origins = [];
+    for (const k of keys) {
+      const prop = String(p.props[k] ?? "").trim();
+      const local = own?.[k];
+      const val = prop ? Number(prop) : local ?? base?.[k];
+      if (val === void 0)
+        continue;
+      if (!Number.isFinite(val) || val < 0 || k === "adcBits" && !Number.isInteger(val))
+        throw new Error(`${p.ref} 的 ${k} 参数无效`);
+      specs[k] = val;
+      origins.push(`${k} ${prop ? "图纸属性" : local !== void 0 ? "本地参数库" : "TI 手册"}`);
+    }
+    return { specs, source: origins.join(" · ") };
+  }
+  function cap(v) {
+    const m = /^(\d+(?:\.\d+)?)([pnuµm]?)f?$/i.exec(v.replace(/\s+/g, ""));
+    if (!m || !m[2] && !/f$/i.test(v))
+      return Number.NaN;
+    const factor = { "p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "μ": 1e-6, "m": 1e-3, "": 1 };
+    return Number(m[1]) * factor[m[2].toLowerCase()];
+  }
+  var pole = (r, c) => 1 / (2 * Math.PI * r * c);
+  var ohms = (v) => resistorGain({ rf: v, rg: "1", topology: "inverting" }).rfOhm;
+  var bias = (net) => /^(?:VREF\d*|VBIAS\d*|GND\d*|[ADP]GND|0|VSS|VEE|VCC|VDD|BIAS|VMID|VCOM|VIRTUALGND|[+-]?\d+V\d*)$/i.test(net);
+  function channel(name) {
+    const n = name.toUpperCase().replace(/^V(IN|OUT)/, "$1").replace(/[\s_()]/g, "").replace(/−/g, "-");
+    const out = /^([A-Z]?\d*)V?OUT([A-Z]?\d*)$/.exec(n);
+    if (out)
+      return { id: out[1] + out[2], role: "out" };
+    const sign = n.match(/[+-]/g);
+    if (sign?.length !== 1)
+      return;
+    const inp = /^([A-Z]?\d*)V?IN([A-Z]?\d*)$/.exec(n.replace(sign[0], ""));
+    if (!inp)
+      return;
+    return { id: inp[1] + inp[2], role: sign[0] === "+" ? "plus" : "minus" };
+  }
+  function analyzeNetlist(raw, library = {}) {
+    const data = JSON.parse(raw.replace(/^\uFEFF/, ""));
+    if (!data?.components || typeof data.components !== "object")
+      throw new Error("未找到专业版网表器件");
+    if (!library || typeof library !== "object" || Array.isArray(library))
+      throw new Error("本地参数库需为型号到参数的 JSON 对象");
+    for (const entry of Object.values(library)) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry) || Object.entries(entry).some(([k, v]) => !keys.includes(k) || typeof v !== "number" || !Number.isFinite(v)))
+        throw new Error("本地参数库字段不正确，请核对型号、字段名和数值单位");
+    }
+    const parts = Object.values(data.components).filter((c) => c?.props?.Designator).map((c) => {
+      const props = c.props;
+      const model = String(props["Manufacturer Part"] || props.Model || props.Value || "").trim();
+      return { ref: String(props.Designator), model, value: String(props.Value || props["阻值"] || props["参数"] || props.Comment || model), props, pins: Object.values(c.pinInfoMap || {}).filter((p) => p?.net && p.name != null).map((p) => ({ name: String(p.name), net: String(p.net) })) };
+    });
+    const warnings = /* @__PURE__ */ new Set();
+    const resistors = /* @__PURE__ */ new Map();
+    const capacitors = /* @__PURE__ */ new Map();
+    const chips = /* @__PURE__ */ new Map();
+    const mics = /* @__PURE__ */ new Map();
+    const amps = [];
+    const wired = /* @__PURE__ */ new Set();
+    for (const p of parts) {
+      if (/^[RC]\d/i.test(p.ref) && p.pins.length === 2) {
+        const map = /^R/i.test(p.ref) ? resistors : capacitors;
+        p.pins.forEach(({ net }, i) => {
+          const a = map.get(net) ?? [];
+          a.push({ ref: p.ref, value: p.value, to: p.pins[1 - i].net });
+          map.set(net, a);
+        });
+        continue;
+      }
+      if (/^(?:MIC|MK|MICROPHONE)\d/i.test(p.ref) || /麦克风|咪头|microphone/i.test(p.props["LCSC Part Name"] || "")) {
+        for (const pin of p.pins) {
+          if (!bias(pin.net))
+            mics.set(pin.net, [...mics.get(pin.net) ?? [], p]);
+        }
+        continue;
+      }
+      const channels = /* @__PURE__ */ new Map();
+      for (const pin of p.pins) {
+        if (/^(?:U|IC|A)\d/i.test(p.ref))
+          chips.set(pin.net, [...chips.get(pin.net) ?? [], { p, name: pin.name }]);
+        const match = channel(pin.name);
+        if (!match)
+          continue;
+        const group = channels.get(match.id) ?? /* @__PURE__ */ new Map();
+        group.set(match.role, group.has(match.role) ? "" : pin.net);
+        channels.set(match.id, group);
+      }
+      for (const [id, g] of channels) {
+        const plus = g.get("plus");
+        const minus = g.get("minus");
+        const out = g.get("out");
+        if (plus && minus && out && plus !== minus && plus !== out) {
+          amps.push({ p, id, plus, minus, out });
+          wired.add(out);
+        }
+      }
+    }
+    const rs = (net) => resistors.get(net) ?? [];
+    const cs = (net) => capacitors.get(net) ?? [];
+    const reference = (net) => bias(net) || amps.some((a) => a.out === net && a.minus === net && (bias(a.plus) || rs(a.plus).filter((r) => bias(r.to)).length >= 2));
+    const blocks = [];
+    const blocked = /* @__PURE__ */ new Set();
+    const unique = (a) => a.length === 1 ? a[0] : void 0;
+    const getC = (c) => {
+      const n = cap(c.value);
+      if (!(n > 0))
+        throw new Error(`${c.ref} 容值不明`);
+      return n;
+    };
+    for (const { p, id, plus, minus, out } of amps) {
+      if (reference(out))
+        continue;
+      const label = p.ref + (id ? `·${id}` : "");
+      const { specs, source } = specifications(p, library);
+      const { opAmpNoiseNv, gbwHz, currentNoisePa, stageLimitVrms } = specs;
+      const params = { gainDb: 0, opAmpNoiseNv, gbwHz, currentNoisePa, stageLimitVrms };
+      const used = [];
+      let start = plus;
+      let kind = "跟随";
+      try {
+        if (out === minus) {
+          if (bias(plus))
+            continue;
+          const r2 = unique(rs(plus));
+          const cg = unique(cs(plus).filter((c) => bias(c.to)));
+          if (r2 && cg) {
+            const cf = unique(cs(r2.to).filter((c) => c.to === out));
+            const r1 = unique(rs(r2.to).filter((r) => r.ref !== r2.ref && !bias(r.to)));
+            if (cf && r1) {
+              const a = ohms(r1.value);
+              const b = ohms(r2.value);
+              const c = getC(cf);
+              const d = getC(cg);
+              kind = "Sallen-Key";
+              start = r1.to;
+              used.push(r1.ref, r2.ref, cf.ref, cg.ref);
+              params.lowPassHz = 1 / (2 * Math.PI * Math.sqrt(a * b * c * d));
+              params.lowPassQ = Math.sqrt(a * b * c * d) / ((a + b) * d);
+              params.sourceOhm = a + b;
+            } else {
+              kind = "RC 跟随";
+              start = r2.to;
+              used.push(r2.ref, cg.ref);
+              params.lowPassHz = pole(ohms(r2.value), getC(cg));
+              params.sourceOhm = ohms(r2.value);
+            }
+          }
+        } else {
+          const rf = unique(rs(minus).filter((r) => r.to === out));
+          const rg = unique(rs(minus).filter((r) => r.to !== out));
+          if (!rf || !rg)
+            throw new Error("反馈或输入电阻不唯一");
+          const non = reference(rg.to);
+          if (non && reference(plus))
+            continue;
+          if (!non && !reference(plus))
+            throw new Error("双输入或基准网络不明确");
+          const gain = resistorGain({ rf: rf.value, rg: rg.value, topology: non ? "non-inverting" : "inverting" });
+          params.gainDb = gain.gainDb;
+          params.noiseGain = gain.noiseGain;
+          params.parallelOhm = gain.rfOhm * gain.rgOhm / (gain.rfOhm + gain.rgOhm);
+          used.push(rf.ref, rg.ref);
+          start = non ? plus : rg.to;
+          kind = non ? "同相" : "反相";
+          if (cs(minus).some((c) => c.to !== out))
+            throw new Error("求和节点存在未建模电容");
+          const feedback = cs(minus).filter((c) => c.to === out);
+          if (feedback.length > 1)
+            throw new Error("反馈电容不唯一");
+          if (feedback.length === 1) {
+            if (non)
+              throw new Error("同相反馈含零点，请手动核对");
+            params.lowPassHz = pole(gain.rfOhm, getC(feedback[0]));
+            used.push(feedback[0].ref);
+          }
+          const coupling = cs(start).filter((c) => !bias(c.to) && c.to !== out && c.to !== minus);
+          if (non && coupling.length && !mics.has(start) && !wired.has(start)) {
+            const shunt = unique(rs(start).filter((r) => reference(r.to)));
+            const c = unique(coupling);
+            if (!shunt || !c)
+              throw new Error("同相耦合与偏置不明确");
+            start = c.to;
+            params.highPassHz = pole(ohms(shunt.value), getC(c));
+            used.push(shunt.ref, c.ref);
+          }
+          if (!non && !wired.has(start) && !mics.has(start) && coupling.length) {
+            const c = unique(coupling);
+            if (!c)
+              throw new Error("耦合路径不唯一");
+            let load = gain.rgOhm;
+            for (const shunt of rs(start).filter((x) => x.ref !== rg.ref && reference(x.to))) {
+              load = 1 / (1 / load + 1 / ohms(shunt.value));
+              used.push(shunt.ref);
+            }
+            start = c.to;
+            params.highPassHz = pole(load, getC(c));
+            used.push(c.ref);
+          }
+        }
+        if (!reference(start))
+          blocks.push({ label, kind, start, end: out, params, parts: used, source, model: p.model });
+      } catch (e) {
+        blocked.add(out);
+        warnings.add(`${label} ${e.message}`);
+      }
+    }
+    const drivers = /* @__PURE__ */ new Map();
+    for (const b of blocks) drivers.set(b.end, [...drivers.get(b.end) ?? [], b]);
+    const upstream = new Set(blocks.map((x) => x.start));
+    const paths = [];
+    for (const last of blocks) {
+      if (upstream.has(last.end))
+        continue;
+      const chain = [last];
+      const seen = /* @__PURE__ */ new Set([last.end]);
+      let valid = true;
+      while (drivers.has(chain[0].start)) {
+        const parent = unique(drivers.get(chain[0].start));
+        if (!parent || seen.has(parent.end)) {
+          valid = false;
+          break;
+        }
+        chain.unshift(parent);
+        seen.add(parent.end);
+      }
+      if (!valid || drivers.get(last.end).length !== 1 || blocked.has(chain[0].start)) {
+        warnings.add(`${last.label} 存在回路、共享驱动或未解析的前级`);
+        continue;
+      }
+      const mic = unique(mics.get(chain[0].start) ?? []);
+      if (!mic)
+        warnings.add(`${chain[0].start} 上游未识别到唯一咪头，请核对输入及缺失前级`);
+      const micInfo = mic ? specifications(mic, library) : void 0;
+      const tails = [];
+      for (const r of rs(last.end)) {
+        if (bias(r.to) || upstream.has(r.to) || amps.some((a) => a.minus === r.to))
+          continue;
+        const c = unique(cs(r.to).filter((x) => bias(x.to)));
+        if (!c)
+          continue;
+        try {
+          const resistance = ohms(r.value);
+          tails.push({ end: r.to, stage: { label: `${r.ref} + ${c.ref}`, kind: "RC 低通", start: last.end, end: r.to, model: "", parts: [r.ref, c.ref], params: { gainDb: 0, sourceOhm: resistance, lowPassHz: pole(resistance, getC(c)) }, source: "" } });
+        } catch {
+          warnings.add(`${r.ref} 末端 RC 参数不明`);
+        }
+      }
+      if (!tails.length || chips.get(last.end)?.some((x) => x.p.ref !== last.label.split("·")[0]))
+        tails.push({ end: last.end });
+      for (const { end, stage } of tails) {
+        const units = stage ? [...chain, stage] : chain;
+        if (units.length > 8) {
+          warnings.add(`${end} 超过 8 级`);
+          continue;
+        }
+        const loads = (chips.get(end) ?? []).filter((x) => x.p.ref !== last.label.split("·")[0]);
+        const receiver = unique(loads);
+        const target = receiver ? specifications(receiver.p, library) : void 0;
+        const adc = !!(target?.specs.adcBits || /^(?:ADC?|AIN)(?:\d|_|$)/i.test(end) || loads.some((x) => /(?:^|\/)(?:ADC|AIN)(?:\d|_|$)/i.test(x.name)));
+        const { sensitivityMvPa, micSnrDb } = micInfo?.specs ?? {};
+        const { adcBits, adcVref } = target?.specs ?? {};
+        const input = { ...units[0].params, stages: units.slice(1).map((b) => b.params), outputMode: adc ? "adc" : "single-ended", sensitivityMvPa, micSnrDb, ...adc ? { adcBits, adcVref } : {} };
+        const missing = [];
+        if (!mic)
+          missing.push("确认输入端");
+        if (!sensitivityMvPa)
+          missing.push("咪头灵敏度");
+        if (micSnrDb === void 0)
+          missing.push("咪头信噪比");
+        for (const b of chain) {
+          if (!b.params.opAmpNoiseNv)
+            missing.push(`${b.label} 电压噪声`);
+        }
+        if (adc && !adcBits)
+          missing.push("ADC 位数");
+        if (adc && !adcVref)
+          missing.push("ADC 参考电压");
+        missing.push("输出摆幅");
+        const recognition = {
+          microphoneIdentified: !!mic,
+          receiverIdentified: !!receiver,
+          activeStages: chain.length,
+          stagesWithVoltageNoise: chain.filter((b) => b.params.opAmpNoiseNv).length,
+          missingCount: missing.length
+        };
+        paths.push({ recognition, start: chain[0].start, end, microphone: mic?.ref ?? "", micModel: mic?.model ?? "", micSource: micInfo?.source ?? "", receiver: receiver ? [receiver.p.ref, receiver.p.model, receiver.name].join(" ") : "", receiverSource: target?.source ?? "", adcCandidate: adc, blocks: units, input, missing, gain: 10 ** (units.reduce((s, b) => s + b.params.gainDb, 0) / 20) });
+      }
+    }
+    if (blocks.length && !paths.length)
+      warnings.add("请检查循环连接与输入端");
+    if (!paths.length)
+      warnings.add("没有唯一可用的放大路径，请核对引脚名称与反馈网络，或手动建模");
+    paths.sort((a, b) => Number(!!b.microphone) - Number(!!a.microphone) || Number(b.adcCandidate) - Number(a.adcCandidate) || a.end.localeCompare(b.end));
+    return { componentCount: parts.length, paths, warnings: [...warnings] };
+  }
+  async function analyzeSchematic(options = {}) {
+    const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+    if (doc?.documentType !== 1)
+      throw new Error("请激活一张原理图图页");
+    const file = await eda.sch_ManufactureData.getNetlistFile("signal-analysis", "JLCEDA");
+    if (!file)
+      throw new Error("当前原理图未返回网表");
+    const text2 = await file.text();
+    const after = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+    if (after?.uuid !== doc.uuid || after?.parentProjectUuid !== doc.parentProjectUuid)
+      throw new Error("图页已切换，请重新读取");
+    return analyzeNetlist(text2, options.library);
+  }
+
+  // src/profile.ts
+  var stageKeys = ["gainDb", "noiseGain", "parallelOhm", "opAmpNoiseNv", "currentNoisePa", "sourceOhm", "flickerHz", "gbwHz", "highPassHz", "lowPassHz", "lowPassQ", "stageLimitVrms"];
+  var calKeys = ["measuredNoiseMv", "referenceSplDb", "referenceMv"];
+  var mainKeys = [...stageKeys, ...calKeys, "splDb", "sensitivityMvPa", "micSnrDb", "maxOutputVrms", "outputMode", "bandwidthHz", "noiseMinHz", "adcBits", "adcVref", "adcBiasV", "adcNoiseCounts", "oversamplingRatio", "digitalLowPassHz", "temperatureC", "weighting", "snrWeighting", "spectrum", "bands", "micResponse", "frequencyHz", "minHz", "maxHz", "crest", "micAopDb", "stages"];
+  function keys2(data, allowed) {
+    if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).some((k) => !allowed.includes(k)))
+      throw new Error("方案格式不正确或包含不支持的字段");
+  }
+  function resolveProfile(input, profile) {
+    if (profile === void 0)
+      return input;
+    if (profile?.version !== 2)
+      throw new Error("配置格式不正确，请使用版本 2 的 JSON");
+    if ("input" in profile) {
+      keys2(profile, ["version", "input"]);
+      keys2(input, ["splDb"]);
+      const p = profile.input;
+      keys2(p, mainKeys);
+      if (p.stages !== void 0) {
+        if (!Array.isArray(p.stages) || p.stages.length > 7)
+          throw new Error("放大级格式不正确");
+        for (const stage of p.stages)
+          keys2(stage, stageKeys);
+      }
+      return { ...p, ...input };
+    }
+    keys2(profile, ["version", "calibration", "gainDb", "outputMode", "adcVref", "adcBits"]);
+    const cal = profile.calibration;
+    keys2(cal, calKeys);
+    if (!Object.keys(cal).length || !Object.values(cal).every(Number.isFinite))
+      throw new Error("请填写有效的校准数据");
+    if (calKeys.some((k) => input[k] !== void 0))
+      throw new Error("请只提供一组校准数据");
+    if (profile.gainDb !== void 0) {
+      const total = (input.stages ?? []).reduce((g, s) => g + s.gainDb, input.gainDb ?? Number.NaN);
+      if (!Number.isFinite(profile.gainDb) || !Number.isFinite(total) || Math.abs(total - profile.gainDb) > 0.01)
+        throw new Error("校准文件与当前总增益不匹配");
+    }
+    if (profile.outputMode !== void 0 && profile.outputMode !== input.outputMode || profile.adcBits !== void 0 && (input.outputMode !== "adc" || profile.adcBits !== (input.adcBits ?? 10)) || profile.adcVref !== void 0 && (input.outputMode !== "adc" || profile.adcVref !== (input.adcVref ?? 3.3))) {
+      throw new Error("校准文件与输出方式或 ADC 设置不匹配");
+    }
+    return { ...input, ...cal };
+  }
+
+  // src/universal.ts
+  var db = (ratio) => 20 * Math.log10(ratio);
+  var amp = (v) => 10 ** (v / 20);
+  function check(v, min, max, name) {
+    if (!Number.isFinite(v) || v < min || v > max)
+      throw new Error(`${name} 需要 ${min}～${max}`);
+    return v;
+  }
+  function table(data, label) {
+    if (!Array.isArray(data) || !data.length || data.length > 512)
+      throw new Error(`${label} 需要 1～512 行`);
+    let last = 0;
+    for (const row of data) {
+      if (!Array.isArray(row) || row.length !== 2 || row[0] <= last)
+        throw new Error(`${label} 每行填写频率和 dB，按频率递增`);
+      last = check(row[0], 1, 1e5, "频率 Hz");
+      check(row[1], -200, 200, "幅度 dB");
+    }
+    return data;
+  }
+  function interpolate(rows2, f) {
+    const i = rows2.findIndex((row) => row[0] >= f);
+    if (i <= 0)
+      return rows2[i === 0 ? 0 : rows2.length - 1][1];
+    const [a, u] = rows2[i - 1];
+    const [b, v] = rows2[i];
+    return u + (v - u) * Math.log(f / a) / Math.log(b / a);
+  }
+  function curve(f, mode) {
+    if (mode === "Z")
+      return 1;
+    const p = f * f;
+    const c = p / (p + 20.599 ** 2) / (1 + p / 12194.217 ** 2);
+    return mode === "C" ? c : c * p / Math.sqrt((p + 107.653 ** 2) * (p + 737.862 ** 2));
+  }
+  function stageModel(stage, kelvin) {
+    const gain = amp(check(stage.gainDb, -60, 120, "增益 dB"));
+    const ng = check(stage.noiseGain ?? Math.max(1, gain), 1, 1e7, "噪声增益");
+    const r = check(stage.parallelOhm ?? 0, 0, 1e10, "反馈并联阻值");
+    const rs = check(stage.sourceOhm ?? 0, 0, 1e10, "同相端源电阻");
+    const corner = check(stage.flickerHz ?? 0, 0, 1e7, "电压噪声拐点");
+    const thermal = 4 * 1380649e-29 * kelvin * (r + rs);
+    const current = check(stage.currentNoisePa ?? 0, 0, 1e6, "电流噪声") * 1e-12;
+    const en = check(stage.opAmpNoiseNv ?? 0, 0, 1e5, "电压噪声") * 1e-9;
+    const hp = check(stage.highPassHz ?? 0, 0, 1e7, "高通频率");
+    const lp = check(stage.lowPassHz ?? 0, 0, 1e9, "低通频率");
+    const q = check(stage.lowPassQ ?? 0, 0, 100, "二阶低通 Q");
+    if (q && !lp)
+      throw new Error("二阶低通需要填写固有频率");
+    const filter = (f) => !lp ? 1 : q ? (1 - (f / lp) ** 2) ** 2 + (f / lp / q) ** 2 : 1 + (f / lp) ** 2;
+    const gbw = check(stage.gbwHz ?? 0, 0, 1e11, "增益带宽积");
+    const limit = stage.stageLimitVrms === void 0 ? Infinity : check(stage.stageLimitVrms, 1e-6, 1e3, "级输出上限");
+    return { gain, limit, nv2: (f) => (thermal + en ** 2 * (1 + corner / f) + current ** 2 * (r ** 2 + rs ** 2)) * ng ** 2, response: (f) => 1 / ((1 + (hp / f) ** 2) * filter(f) * (gbw ? 1 + (f * ng / gbw) ** 2 : 1)) };
+  }
+  function prepare(input) {
+    const { spectrum = "tone", frequencyHz = 1e3, minHz = 20, maxHz = 2e4, weighting = "Z", snrWeighting = "Z", outputMode } = input;
+    if (!["tone", "pink", "white", "custom"].includes(spectrum) || !["Z", "A", "C"].includes(weighting) || !["A", "Z"].includes(snrWeighting))
+      throw new Error("声谱或计权无效");
+    if (!["single-ended", "differential", "adc"].includes(outputMode))
+      throw new Error("outputMode 无效");
+    check(frequencyHz, 1, 1e5, "频率");
+    check(minHz, 1, 99999, "频谱下限");
+    check(maxHz, 2, 1e5, "频谱上限");
+    if (maxHz <= minHz)
+      throw new Error("频谱上限必须大于下限");
+    const bw = check(input.bandwidthHz ?? 2e4, 1, 1e6, "白噪声积分带宽");
+    const sensitivity = check(input.sensitivityMvPa, 1e-3, 1e3, "灵敏度") / 1e3;
+    const noiseFloorDbSpl = 94 - check(input.micSnrDb, 0, 120, "信噪比");
+    const temp = check(input.temperatureC ?? 25, -100, 200, "温度") + 273.15;
+    const crest = check(input.crest ?? (spectrum === "tone" ? Math.SQRT2 : 4), 1, 20, "峰值系数");
+    const aop = input.micAopDb === void 0 ? Infinity : check(input.micAopDb, 20, 200, "咪头过载声级");
+    const adc = outputMode === "adc";
+    const vref = adc ? check(input.adcVref ?? 3.3, 0.01, 100, "ADC 参考电压") : 0;
+    const bits = adc ? check(input.adcBits ?? 10, 2, 32, "ADC 位数") : 0;
+    if (!Number.isInteger(bits))
+      throw new Error("ADC 位数必须是整数");
+    const bias2 = adc ? check(input.adcBiasV ?? vref / 2, 0, vref, "ADC 偏置") : 0;
+    if (adc && (bias2 === 0 || bias2 === vref))
+      throw new Error("ADC 偏置须在电源轨之间");
+    const lsb = vref / 2 ** bits;
+    const quant = adc ? lsb * check(input.adcNoiseCounts ?? 1 / Math.sqrt(12), 0, 1e7, "ADC 噪声码数") : 0;
+    const osr = adc ? check(input.oversamplingRatio ?? 1, 1, 65536, "过采样倍数") : 1;
+    if (!Number.isInteger(osr))
+      throw new Error("过采样倍数必须是整数");
+    const cutoff = adc && input.digitalLowPassHz !== void 0 ? check(input.digitalLowPassHz, 1e3, bw, "数字低通频率") : bw;
+    const filtered = cutoff < bw;
+    const peakLimit = check(input.maxOutputVrms, 1e-3, 100, "线性上限") * Math.SQRT2;
+    const adcPeak = adc ? Math.min(bias2, vref - bias2) : Infinity;
+    const limit = Math.min(peakLimit, adcPeak) / crest;
+    const diff = outputMode === "differential" ? 2 : 1;
+    if (input.stages !== void 0 && (!Array.isArray(input.stages) || input.stages.length > 7))
+      throw new Error("最多可追加 7 级");
+    const stages2 = [input, ...input.stages ?? []];
+    const chain = stages2.map((s) => stageModel(s, temp));
+    const flicker = stages2.some((s) => s.flickerHz && s.opAmpNoiseNv);
+    const low = check(input.noiseMinHz ?? (flicker ? 1 : 0), 0, bw, "噪声下限");
+    if (low >= bw || flicker && low < 1e-3)
+      throw new Error("噪声下限须低于积分上限，启用 1/f 时下限至少 0.001 Hz");
+    if (cutoff <= low)
+      throw new Error("数字低通必须高于积分下限");
+    const gainLinear = chain.reduce((g, s) => g * s.gain, 1);
+    if (gainLinear < 1e-6 || gainLinear > 1e9)
+      throw new Error("总增益须在 −120 至 180 dB 之间");
+    const w = (f) => (curve(f, weighting) / curve(1e3, weighting)) ** 2;
+    const nodes = chain.map(() => ({ sig: 0, mic: 0, elec: 0 }));
+    let micSig = 0;
+    let weightedSig = 0;
+    let norm = 0;
+    let reference = 1;
+    for (const s of chain)
+      reference *= s.gain * Math.sqrt(s.response(1e3));
+    const count = 128;
+    const points = spectrum === "custom" ? table(input.bands ?? [], "声谱") : void 0;
+    const response = input.micResponse === void 0 ? void 0 : table(input.micResponse, "咪头频响");
+    const anchor = response ? interpolate(response, 1e3) : 0;
+    const signalBins = points?.length ?? (spectrum === "tone" ? 1 : count);
+    for (let i = 0; i < signalBins; i++) {
+      const f = points ? points[i][0] : spectrum === "tone" ? frequencyHz : minHz * (maxHz / minHz) ** ((i + 0.5) / count);
+      let power = points ? amp(points[i][1]) ** 2 : spectrum === "white" ? f : 1;
+      norm += power;
+      if (response)
+        power *= amp(interpolate(response, f) - anchor) ** 2;
+      micSig += power;
+      for (const [j, s] of chain.entries()) {
+        power *= s.gain ** 2 * s.response(f);
+        nodes[j].sig += power;
+      }
+      if (!filtered || f <= cutoff)
+        weightedSig += power * w(f);
+    }
+    let weightedMic = 0;
+    let weightedElec = 0;
+    let noiseNorm = 0;
+    let qWeight = 0;
+    const edge = (i) => low ? low * (bw / low) ** (i / count) : bw * (i / count) ** 2;
+    for (let i = 0; i < count; i++) {
+      const lo = edge(i);
+      const hi = edge(i + 1);
+      const f = low ? (hi - lo) / Math.log(hi / lo) : (hi + lo) / 2;
+      const width = (hi - lo) * count / (bw - low);
+      const pass = Math.max(0, Math.min(hi, cutoff) - lo) / (hi - lo);
+      const wf = w(f) * pass;
+      qWeight += wf * width / count;
+      noiseNorm += width * (curve(f, snrWeighting) / curve(1e3, snrWeighting)) ** 2;
+      let mic = width;
+      let elec = 0;
+      for (const [j, s] of chain.entries()) {
+        const h = s.response(f);
+        mic *= s.gain ** 2 * h;
+        elec = (elec * s.gain ** 2 + width * s.nv2(f)) * h;
+        nodes[j].mic += mic;
+        nodes[j].elec += elec;
+      }
+      weightedMic += wf * mic;
+      weightedElec += wf * elec;
+    }
+    const last = nodes[nodes.length - 1];
+    if (reference < 1e-14 || !Number.isFinite(reference) || last.sig <= 0 || !Number.isFinite(last.sig))
+      throw new Error("级联增益或 1 kHz 衰减超出可计算范围");
+    const measured = input.measuredNoiseMv === void 0 ? void 0 : check(input.measuredNoiseMv, 1e-9, 1e5, "实测本底 mV") / 1e3;
+    const calibrated = input.referenceMv !== void 0 || input.referenceSplDb !== void 0;
+    let effective = sensitivity;
+    if (calibrated) {
+      const ref = check(input.referenceMv, 1e-9, 1e5, "校准总输出 mV") / 1e3;
+      const spl = check(input.referenceSplDb, 0, 160, "校准声级");
+      if (ref <= (measured ?? 0) || ref * Math.SQRT2 >= Math.min(peakLimit, adcPeak) || spl >= aop)
+        throw new Error("校准输出须高于本底，且校准点不可过载");
+      effective = Math.sqrt(ref ** 2 - (measured ?? 0) ** 2) / (2e-5 * amp(spl) * reference * diff);
+    }
+    if (calibrated) {
+      let refSignal = effective * 2e-5 * amp(input.referenceSplDb);
+      for (const [i, stage] of chain.entries()) {
+        refSignal *= stage.gain * Math.sqrt(stage.response(1e3));
+        if (refSignal >= stage.limit)
+          throw new Error(`校准点超出第 ${i + 1} 级线性上限`);
+      }
+    }
+    const micPower = (2e-5 * amp(noiseFloorDbSpl) * effective) ** 2 / noiseNorm;
+    const elecPower = (bw - low) / count;
+    const micNoise = Math.sqrt(last.mic * micPower) * diff;
+    const ampNoise = Math.sqrt(last.elec * elecPower) * diff;
+    const estimatedNoiseOutVrms = measured ?? Math.hypot(micNoise, ampNoise);
+    const weightedNoise = measured === void 0 ? Math.sqrt(weightedMic * micPower + weightedElec * elecPower) * diff : measured * Math.sqrt(qWeight);
+    const adcWeight = qWeight / osr;
+    const adcNoise = quant * Math.sqrt(adcWeight);
+    const floor = Math.hypot(weightedNoise, adcNoise);
+    const refV = 2e-5 * effective * reference * diff;
+    const systemFloorDbSpl = db(floor / refV);
+    const adcLimited = adc && estimatedNoiseOutVrms < 0.5 * lsb && input.adcNoiseCounts === void 0;
+    const comparison = adc && input.adcNoiseCounts === void 0 ? [.../* @__PURE__ */ new Set([8, 10, 12, 14, 16, bits])].sort((a, b) => a - b).map((n) => {
+      const step = vref / 2 ** n;
+      const rms = step * (1 / Math.sqrt(12)) * Math.sqrt(adcWeight);
+      return { bits: n, floorDb: db(Math.hypot(weightedNoise, rms) / refV), lowSignal: estimatedNoiseOutVrms < step / 2 };
+    }) : [];
+    const components = measured === void 0 ? { mic: Math.sqrt(weightedMic * micPower) * diff, electronics: Math.sqrt(weightedElec * elecPower) * diff, measured: 0, adc: adcNoise } : { mic: 0, electronics: 0, measured: weightedNoise, adc: adcNoise };
+    const contributions = Object.entries(components).filter(([, rms]) => rms > 0).map(([source, rms]) => ({ source, vrms: rms, percent: 100 * (rms / floor) ** 2, equivalentDb: db(rms / refV) })).sort((a, b) => b.percent - a.percent);
+    const diagnostics = {
+      analogFloorDb: db(weightedNoise / refV),
+      analogInputLsb: adc ? estimatedNoiseOutVrms / lsb : null,
+      lowSignal: adcLimited,
+      oversamplingRatio: osr,
+      digitalLowPassHz: filtered ? cutoff : null,
+      contributions,
+      comparison
+    };
+    const signalGain = Math.sqrt(last.sig / norm) * diff;
+    const weightedGain = Math.sqrt(weightedSig / norm) * diff;
+    if (!filtered && weightedGain <= 0 || !Number.isFinite(weightedGain) || !Number.isFinite(systemFloorDbSpl))
+      throw new Error("响应超出有效范围，请检查增益与滤波参数");
+    const ceiling = (lim, noise, gain) => noise >= lim ? -Infinity : db(Math.sqrt(lim ** 2 - noise ** 2) / (2e-5 * effective * gain));
+    let clip = ceiling(limit, estimatedNoiseOutVrms, signalGain);
+    let limitingNode = adcPeak < peakLimit ? "ADC" : "输出端";
+    for (const [i, s] of chain.entries()) {
+      if (!Number.isFinite(s.limit))
+        continue;
+      const node = nodes[i];
+      const v = ceiling(s.limit * Math.SQRT2 / crest, Math.sqrt(node.mic * micPower + node.elec * elecPower), Math.sqrt(node.sig / norm));
+      if (v < clip) {
+        clip = v;
+        limitingNode = `第 ${i + 1} 级`;
+      }
+    }
+    const micLimit = aop + db(Math.SQRT2 / crest);
+    if (micLimit < clip) {
+      clip = micLimit;
+      limitingNode = "咪头";
+    }
+    const warnings = [];
+    for (const [i, s] of stages2.entries()) {
+      if (s.currentNoisePa && !s.parallelOhm && !s.sourceOhm)
+        warnings.push(`第 ${i + 1} 级未提供阻抗，未折算电流噪声。`);
+      if (!s.opAmpNoiseNv && !measured)
+        warnings.push(`第 ${i + 1} 级运放电压噪声为 0，暂未计入该项。`);
+    }
+    if (calibrated && measured === void 0)
+      warnings.push("未提供本底，校准点按高信噪比处理。");
+    if (calibrated && measured !== void 0 && input.referenceMv < 3.1623 * input.measuredNoiseMv)
+      warnings.push("参考点距本底不足 10 dB，校准结果对噪声敏感。");
+    if (measured !== void 0 && weighting !== "Z")
+      warnings.push("实测本底缺少频谱，按白噪声计权。");
+    if (filtered && !weightedGain)
+      warnings.push("信号在数字低通通带外，示值只含底噪。削顶仍按滤波前判断。");
+    if (adcLimited)
+      warnings.push("模拟本底低于半个 LSB，量化白噪声近似可能失准。");
+    const clipSplDb = Number.isFinite(clip) ? clip : null;
+    return (splDb) => {
+      const pressurePaRms = splDb === null ? 0 : 2e-5 * amp(check(splDb, 0, 160, "splDb"));
+      const nominal = pressurePaRms * effective;
+      const micVrms = nominal * Math.sqrt(micSig / norm);
+      const outputVrms = nominal * signalGain;
+      const outputVpeak = outputVrms * crest;
+      const totalVrms = Math.hypot(outputVrms, estimatedNoiseOutVrms);
+      const clipped = clipSplDb === null || splDb !== null && splDb >= clipSplDb;
+      const weightedSignal = nominal * weightedGain;
+      const headroomDb = Math.min(db(limit / totalVrms), ...chain.map((s, i) => {
+        const n = nodes[i];
+        return db(s.limit * Math.SQRT2 / crest / Math.sqrt(nominal ** 2 * n.sig / norm + n.mic * micPower + n.elec * elecPower));
+      }), splDb === null ? Infinity : micLimit - splDb);
+      return {
+        input: { ...input, splDb },
+        pressurePaRms,
+        micVrms,
+        gainLinear,
+        outputVrms,
+        outputVpeak,
+        outputVpp: 2 * outputVpeak,
+        noiseFloorDbSpl,
+        estimatedNoiseOutVrms,
+        totalVrms,
+        systemFloorDbSpl,
+        estimatedSplDb: clipped ? null : db(Math.hypot(weightedSignal, floor) / refV),
+        headroomDb,
+        clipped,
+        belowFloor: weightedSignal <= floor,
+        linearLimitVrms: limit,
+        clipSplDb,
+        adcRmsCounts: adc && !clipped ? totalVrms / lsb : null,
+        limitingNode,
+        weighting,
+        crest,
+        effectiveMvPa: effective * 1e3,
+        calibrated,
+        signalGain,
+        responseDb: weightedGain ? db(weightedGain / (reference * diff)) : null,
+        diagnostics,
+        warnings,
+        noiseMinHz: low,
+        noise: { micVrms: micNoise, electronicsVrms: ampNoise, adcVrms: quant, measuredVrms: measured ?? null },
+        assumptions: ["声压参考 20 μPa，示值按 1 kHz 归一。白噪声功率独立。", "差分两臂等幅反相。超限电压为线性需求。"]
+      };
+    };
+  }
+
+  // src/sampling.ts
+  function range(x, min, max, label, integer = false) {
+    if (!Number.isFinite(x) || x < min || x > max || integer && !Number.isInteger(x))
+      throw new Error(`${label} 需为 ${min}～${max}${integer ? " 的整数" : ""}`);
+    return x;
+  }
+  function sampleAdc(input, options = {}) {
+    if (input.outputMode !== "adc")
+      throw new Error("逐点采样需选择 ADC 输出");
+    if (input.splDb !== null && (input.spectrum ?? "tone") !== "tone")
+      throw new Error("逐点采样支持无外声或单频，请切换声谱");
+    const fs = range(options.sampleRateHz ?? 48e3, 1e3, 2e6, "采样率", true);
+    const n = range(options.sampleCount ?? 4096, 64, 65536, "采样点数", true);
+    const seed = range(options.seed ?? 17, 1, 2147483646, "随机种子", true);
+    const offset = range(options.offsetCounts ?? 0, -0.5, 0.5, "阈值偏移");
+    const jitter = range(options.transitionNoiseCounts ?? 0, 0, 100, "转换噪声");
+    const frequency = input.frequencyHz ?? 1e3;
+    if (input.splDb !== null && frequency >= fs / 2)
+      throw new Error("单频信号必须低于采样率的一半");
+    const calc = prepare({ ...input, weighting: "Z", oversamplingRatio: 1, digitalLowPassHz: void 0, adcNoiseCounts: 0, crest: Math.SQRT2 });
+    const r = calc(input.splDb);
+    const ref = prepare({ ...input, weighting: "Z", oversamplingRatio: 1, digitalLowPassHz: void 0, adcNoiseCounts: 0, spectrum: "tone", frequencyHz: 1e3 })(0).outputVrms;
+    const vref = input.adcVref ?? 3.3;
+    const size = 2 ** (input.adcBits ?? 10);
+    const step = vref / size;
+    const bias2 = (input.adcBiasV ?? vref / 2) / step + offset;
+    const sigma = Math.hypot(r.estimatedNoiseOutVrms / step, jitter);
+    let random = seed;
+    const uniform = () => (random = random * 16807 % 2147483647) / 2147483647;
+    const histogram = /* @__PURE__ */ new Map();
+    const trace = [];
+    let mean = 0;
+    let m2 = 0;
+    let railHits = 0;
+    let outside = 0;
+    let min = size;
+    let max = -1;
+    for (let i = 0; i < n; i++) {
+      const normal = Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+      const x = bias2 + sigma * normal + Math.SQRT2 * r.outputVrms / step * Math.sin(2 * Math.PI * frequency * i / fs);
+      if (x < 0 || x >= size)
+        outside++;
+      const code = Math.max(0, Math.min(size - 1, Math.round(x)));
+      if (!code || code === size - 1)
+        railHits++;
+      min = Math.min(min, code);
+      max = Math.max(max, code);
+      histogram.set(code, (histogram.get(code) ?? 0) + 1);
+      const delta = code - mean;
+      mean += delta / (i + 1);
+      m2 += delta * (code - mean);
+      if (i < 128)
+        trace.push(code);
+    }
+    const rmsCounts = Math.sqrt(m2 / n);
+    const clipped = r.clipped || outside > 0;
+    const bins = Array.from({ length: Math.min(32, max - min + 1) }, () => 0);
+    for (const [code, count] of histogram)
+      bins[Math.floor((code - min) / (max - min + 1) * bins.length)] += count;
+    return {
+      sampleRateHz: fs,
+      sampleCount: n,
+      seed,
+      offsetCounts: offset,
+      transitionNoiseCounts: jitter,
+      rmsCounts,
+      meanCounts: mean,
+      railHits,
+      outside,
+      clipped,
+      min,
+      max,
+      distinct: histogram.size,
+      bins,
+      trace,
+      readingDbZ: clipped || !rmsCounts ? null : 20 * Math.log10(rmsCounts * step / ref),
+      assumptions: ["原始码去直流，按 1 kHz 归一。模拟本底用独立高斯样本近似。", "转换噪声单独填写，不叠加理论量化噪声或 ADC 总噪声。忽略过采样和数字滤波。", "有限窗口内无跳码不能证明无噪声。"]
+    };
+  }
+
+  // src/noise-api.ts
+  function readTextProperty(properties, names) {
+    for (const key of names) {
+      const matchedKey = Object.keys(properties).find((candidate) => candidate.toLowerCase() === key.toLowerCase());
+      if (matchedKey && properties[matchedKey] !== "")
+        return String(properties[matchedKey]);
+    }
+    return "";
+  }
+  async function getSchematicComponents() {
+    if (!await eda.dmt_Project.getCurrentProjectInfo())
+      throw new Error("请先打开工程");
+    const documentInfo = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+    if (!documentInfo || documentInfo.documentType !== 1) {
+      throw new Error("请先在嘉立创EDA中激活一张原理图图页");
+    }
+    const components = await eda.sch_PrimitiveComponent.getAll("part");
+    if ((await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid !== documentInfo.uuid)
+      throw new Error("图页已切换，请重新读取");
+    return components.map((component) => {
+      const properties = component.getState_OtherProperty() ?? {};
+      const componentInfo = component.getState_Component();
+      const label = component.getState_Name() || "";
+      const name = !label || label.startsWith("={") ? component.getState_ManufacturerId() || componentInfo?.name || "" : label;
+      return {
+        id: component.getState_PrimitiveId(),
+        reference: component.getState_Designator() ?? "",
+        name,
+        value: readTextProperty(properties, ["value", "阻值", "参数", "comment"]) || name,
+        manufacturer: component.getState_Manufacturer() ?? ""
+      };
+    });
+  }
+
+  // src/panel-tools.js
+  var $ = (id) => document.getElementById(id);
+  function text(id, value) {
+    $(id).textContent = value;
+  }
+  var examples = [
+    { gainDb: 20, noiseGain: 10, parallelOhm: 900, outputMode: "single-ended" },
+    { gainDb: 14, noiseGain: 6, parallelOhm: 1800, outputMode: "differential" },
+    { gainDb: 20, noiseGain: 10, parallelOhm: 900, outputMode: "adc", adcBits: 10, adcVref: 3.3, stages: [{ gainDb: 14, noiseGain: 6, parallelOhm: 2e3, lowPassHz: 9e3, opAmpNoiseNv: 10 }] }
+  ];
+  function permission() {
+    let deadline = 0;
+    let timer;
+    let revision = 0;
+    const bus = () => globalThis.eda?.sys_MessageBus;
+    const control = async (action, scope) => {
+      if (!bus())
+        throw new Error("请在嘉立创中打开模拟器。");
+      if (action === "grant")
+        return bus().rpcCall("noise-panel.consent.v2.3.2", { action, scope }, 2500);
+      const reply = await bus().rpcCallPublic("noise-level-simulator.v2.3.2", { method: action === "status" ? "readAccessStatus" : "revokeReadAccess" }, 2500);
+      if (!reply?.ok)
+        throw new Error("未收到扩展确认");
+      return reply.result;
+    };
+    const display = (until) => {
+      clearTimeout(timer);
+      deadline = until > Date.now() ? until : 0;
+      $("grant").setAttribute("aria-pressed", String(!!deadline));
+      text("grant", deadline ? "立即关闭" : "允许 10 分钟");
+      text("grantTitle", deadline ? "AI 读图 · 限时开启" : "AI 读图 · 已关闭");
+      text("grantStatus", deadline ? `仅授权原图页，${new Date(deadline).toLocaleTimeString()} 到期。收起面板期间仍有效。` : "手动读图和纯计算无需授权。");
+      if (deadline)
+        timer = setTimeout(() => display(0), deadline - Date.now());
+    };
+    const sync = async (action) => {
+      const token = ++revision;
+      $("grant").disabled = true;
+      try {
+        let scope;
+        if (action === "grant") {
+          const doc = await globalThis.eda?.dmt_SelectControl?.getCurrentDocumentInfo();
+          if (token !== revision)
+            return;
+          if (!doc?.parentProjectUuid || !doc.uuid || doc.documentType !== 1) {
+            text("grantStatus", "请先在嘉立创中激活目标原理图图页。");
+            return;
+          }
+          scope = JSON.stringify([doc.parentProjectUuid, doc.uuid]);
+        }
+        const reply = await control(action, scope);
+        if (token !== revision)
+          return;
+        if (!Number.isFinite(reply?.deadline) || action === "grant" && reply.deadline <= Date.now())
+          throw new Error("授权未生效");
+        display(reply.deadline);
+      } catch {
+        if (token === revision) {
+          text("grantTitle", "AI 读图 · 待核实");
+          text("grantStatus", "未收到扩展确认。请用原理图菜单「声级模拟器」允许或关闭 AI 读图，再刷新状态。");
+        }
+      } finally {
+        if (token === revision)
+          $("grant").disabled = false;
+      }
+    };
+    $("grant").onclick = () => sync(deadline ? "revoke" : "grant");
+    $("syncGrant").onclick = () => sync("status");
+    window.addEventListener("pagehide", () => {
+      if (bus())
+        void control("revoke").catch(() => {
+        });
+    });
+    if (bus())
+      void sync("status");
+    return () => {
+      if (bus())
+        void sync("revoke");
+      else display(0);
+    };
+  }
+  async function save(name, contents, mime) {
+    const blob = new Blob([contents], { type: mime });
+    if (globalThis.eda?.sys_FileSystem?.saveFile) {
+      await globalThis.eda.sys_FileSystem.saveFile(blob, name);
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3e3);
+  }
+  function panelTools(current, load) {
+    const revoke = permission();
+    let seed = 17;
+    let sampled;
+    const clear = () => {
+      sampled = void 0;
+      text("sampleMsg", "");
+      text("sampleHint", "");
+      $("hist").replaceChildren();
+      $("reportText").hidden = true;
+      $("reportText").value = "";
+      text("exportNote", "导出包含计算参数，请妥善保管。");
+    };
+    $("useExample").onclick = () => {
+      const example = examples[$("example").selectedIndex];
+      if (example) {
+        revoke();
+        load({ sensitivityMvPa: 8, micSnrDb: 68, opAmpNoiseNv: 8, maxOutputVrms: 1, splDb: 60, ...example });
+      }
+    };
+    const run = () => {
+      clear();
+      try {
+        if (!current())
+          throw new Error("请先修正面板参数");
+        const options = { seed, sampleRateHz: $("rate").valueAsNumber, sampleCount: $("samples").valueAsNumber, offsetCounts: $("offset").valueAsNumber, transitionNoiseCounts: $("jitter").valueAsNumber };
+        const r = sampleAdc(current(), options);
+        sampled = r;
+        const value = r.clipped ? "可能过载" : r.readingDbZ === null ? "窗口内无跳码，无法推断声级" : `${r.readingDbZ.toFixed(2)} dBZ`;
+        text("sampleMsg", `${value} · ${r.rmsCounts.toPrecision(4)} 码 RMS · ${r.distinct} 个不同码 · ${r.railHits} 个端点样本`);
+        const peak = Math.max(...r.bins);
+        for (const count of r.bins) {
+          const bar = document.createElement("i");
+          bar.style.height = `${100 * count / peak}%`;
+          bar.title = `${count} 点`;
+          $("hist").append(bar);
+        }
+        text("sampleHint", `码值 ${r.min}～${r.max} · ${r.bins.length} 组 · 种子 ${seed}。可比较偏移 0 和 0.5 码。无跳码不代表零底噪。`);
+      } catch (error) {
+        text("sampleMsg", error.message);
+      }
+    };
+    $("sampleNow").onclick = run;
+    $("sampleAgain").onclick = () => {
+      seed = seed % 2147483646 + 1;
+      run();
+    };
+    for (const id of ["saveCsv", "saveReport", "copyReport"]) {
+      $(id).onclick = async () => {
+        try {
+          const input = current();
+          if (!input)
+            throw new Error("请先修正面板参数");
+          const calc = prepare(input);
+          if (id === "saveCsv") {
+            const rows2 = [`输入 dB SPL,示值 dB${input.weighting},系统底噪 dB${input.weighting},线性需求 Vrms,预计削顶`];
+            for (const level of [null, ...Array.from({ length: 141 }, (_, i) => i)]) {
+              const r = calc(level);
+              rows2.push([level ?? "无外声", r.estimatedSplDb ?? "", r.systemFloorDbSpl, r.outputVrms, r.clipped ? "是" : "否"].join(","));
+            }
+            await save("noise-sweep.csv", `\uFEFF${rows2.join("\r\n")}`, "text/csv;charset=utf-8");
+          } else {
+            const json = JSON.stringify({ version: "2.3.2", status: $("quality").textContent, result: calc(input.splDb), sampled }, null, 2);
+            if (id === "copyReport") {
+              $("reportText").hidden = false;
+              $("reportText").value = json;
+              $("reportText").select();
+              text("exportNote", "结果已选中，复制前请核对参数和输出网络名称。");
+              return;
+            }
+            await save("noise-result.json", json, "application/json");
+          }
+          text("exportNote", "已请求保存。请检查下载位置。");
+        } catch (error) {
+          text("exportNote", error.message);
+        }
+      };
+    }
+    return { clear, reset: () => {
+      revoke();
+      clear();
+      seed = 17;
+      for (const id of ["rate", "samples", "offset", "jitter"])
+        $(id).value = $(id).defaultValue;
+    } };
+  }
+
+  // src/panel.js
+  var $2 = (id) => document.getElementById(id);
+  function show(id, v) {
+    $2(id).textContent = v;
+  }
+  var num = (id) => $2(id).valueAsNumber;
+  var opt = (id) => $2(id).value === "" ? void 0 : num(id);
+  var refs = /* @__PURE__ */ new Map();
+  var silent = false;
+  var currentInput;
+  var features;
+  var fmt = (x) => x == null ? "—" : Number(x.toPrecision(4)).toString();
+  var metrics = ["reading", "output", "floor", "mic", "extra", "margin"];
+  var pageToken = 0;
+  var analysis;
+  var applied;
+  var editedChain = false;
+  var origin = "演示";
+  var supplied = /* @__PURE__ */ new Map();
+  var required = { sensitivity: "灵敏度", snr: "SNR", bits: "ADC 位数", vref: "参考电压", maxOutput: "摆幅" };
+  var libraryInput = $2("library");
+  var fields = Array.from(document.querySelectorAll("#params input[id],#params select[id],#bands,#response,#spl"));
+  var mapping = {
+    sensitivityMvPa: "sensitivity",
+    micSnrDb: "snr",
+    gainDb: "gain",
+    parallelOhm: "req",
+    noiseGain: "ng",
+    maxOutputVrms: "maxOutput",
+    opAmpNoiseNv: "en",
+    bandwidthHz: "bw",
+    outputMode: "outputMode",
+    adcBits: "bits",
+    adcVref: "vref",
+    adcBiasV: "bias",
+    adcNoiseCounts: "counts",
+    oversamplingRatio: "osr",
+    digitalLowPassHz: "digitalLp",
+    temperatureC: "temp",
+    sourceOhm: "rs",
+    flickerHz: "flicker",
+    noiseMinHz: "noiseMin",
+    currentNoisePa: "current",
+    highPassHz: "hp",
+    lowPassHz: "lp",
+    lowPassQ: "q",
+    spectrum: "spectrum",
+    weighting: "weighting",
+    snrWeighting: "snrWeight",
+    crest: "crest",
+    frequencyHz: "frequency",
+    minHz: "minHz",
+    maxHz: "maxHz",
+    micAopDb: "aop",
+    stageLimitVrms: "stageLimit",
+    measuredNoiseMv: "blank",
+    referenceSplDb: "refSpl",
+    referenceMv: "refMv"
+  };
+  var stageFields = [
+    ["gainDb", "增益 · dB", 0],
+    ["opAmpNoiseNv", "电压噪声 · nV/√Hz", 0],
+    ["highPassHz", "高通 · Hz", 0],
+    ["lowPassHz", "低通 · Hz", 0],
+    ["lowPassQ", "二阶低通 Q", ""],
+    ["gbwHz", "带宽积 · Hz", 0],
+    ["stageLimitVrms", "级上限 · Vrms", ""],
+    ["noiseGain", "噪声增益 · 倍", ""],
+    ["parallelOhm", "Rf ∥ Rg · Ω", 0],
+    ["currentNoisePa", "电流噪声 · pA/√Hz", 0],
+    ["sourceOhm", "同相端源电阻 · Ω", 0],
+    ["flickerHz", "电压 1/f 拐点 · Hz", 0]
+  ];
+  function stages() {
+    return Array.from($2("stages").children, (row) => Object.fromEntries(Array.from(row.querySelectorAll("input[data-field]")).filter((v) => v.value !== "").map((v) => [v.dataset.field, v.valueAsNumber])));
+  }
+  function addStage(values = {}) {
+    if ($2("stages").childElementCount >= 7)
+      return;
+    const row = document.createElement("div");
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    for (const [k, title, v] of stageFields) {
+      const label = document.createElement("label");
+      label.textContent = title;
+      const el = document.createElement("input");
+      el.type = "number";
+      el.step = "any";
+      el.dataset.field = k;
+      el.value = values[k] ?? v;
+      el.placeholder = "可选";
+      label.append(el);
+      grid.append(label);
+    }
+    const remove = document.createElement("button");
+    remove.textContent = "移除此级";
+    remove.onclick = () => {
+      editedChain = true;
+      row.remove();
+      clearCal();
+      refresh();
+    };
+    const helper = document.createElement("details");
+    helper.innerHTML = '<summary>用电阻计算本级参数</summary><select aria-label="本级接法"><option value="non-inverting">同相放大</option><option value="inverting">反相放大</option></select><div class="grid"><label>Rf 位号或阻值<input list="refs"></label><label>Rg 位号或阻值<input list="refs"></label></div><button>填入本级</button><p class="hint">一次填入增益、噪声增益和并联阻值。换图后请重新选择。</p>';
+    const [rf, rg] = helper.querySelectorAll("input");
+    helper.querySelector("button").onclick = () => {
+      const note = helper.querySelector("p");
+      try {
+        editedChain = true;
+        const gain = fromPair(rf.value.trim(), rg.value.trim(), helper.querySelector("select").value);
+        const values2 = { gainDb: gain.gainDb, noiseGain: gain.noiseGain, parallelOhm: gain.rfOhm * gain.rgOhm / (gain.rfOhm + gain.rgOhm) };
+        for (const el of grid.querySelectorAll("input")) {
+          if (el.dataset.field in values2)
+            el.value = values2[el.dataset.field];
+        }
+        clearCal();
+        note.textContent = `已填入 ${fmt(gain.gainLinear)} 倍，修改电阻后需再次填入。`;
+        refresh();
+      } catch (error) {
+        note.textContent = error.message;
+      }
+    };
+    row.append(document.createElement("strong"), grid, remove, helper);
+    $2("stages").append(row);
+    renumber();
+  }
+  function renumber() {
+    show("firstStage", applied ? `第 1 级 · ${applied.blocks[0].label} ${applied.blocks[0].model}` : "");
+    Array.from($2("stages").children).forEach((row, i) => {
+      row.querySelector("button").textContent = `移除第 ${i + 2} 级`;
+      row.querySelector("strong").textContent = `第 ${i + 2} 级${row.dataset.caption || ""}`;
+    });
+    $2("add").disabled = $2("stages").childElementCount >= 7;
+  }
+  function clearCal() {
+    for (const id of ["refSpl", "refMv", "blank"]) $2(id).value = "";
+  }
+  function rows(id) {
+    return $2(id).value.trim().split(/\n/).map((line) => line.trim().split(/\s*[,，]\s*|\s+/).map((v) => v === "" ? Number.NaN : Number(v)));
+  }
+  $2("bandTotal").onclick = () => {
+    const levels = rows("bands");
+    if (levels.some((pair) => pair.length !== 2 || !pair.every(Number.isFinite)))
+      return show("message", "请先填入各带频率与声级。");
+    const total = 10 * Math.log10(levels.reduce((p, [, v]) => p + 10 ** (v / 10), 0));
+    if (total < 0 || total > 140)
+      return show("message", "各带声级合计超出滑块的 0～140 dB 范围。");
+    setLevel(total.toFixed(1));
+  };
+  function fromPair(rf, rg, topology) {
+    if (refs.has(rf) && rf === rg)
+      throw new Error("Rf 和 Rg 请选择不同的电阻");
+    return resistorGain({ rf: refs.get(rf) ?? rf, rg: refs.get(rg) ?? rg, topology });
+  }
+  function readInput() {
+    const splDb = silent ? null : num("spl");
+    const topology = $2("topology").value;
+    const mapped = topology !== "manual";
+    const mode = $2("outputMode").value;
+    const tone = $2("spectrum").value === "tone";
+    const custom = $2("spectrum").value === "custom";
+    $2("band").hidden = tone || custom;
+    $2("customBand").hidden = !custom;
+    $2("toneLabel").hidden = !tone;
+    $2("resistors").hidden = !mapped;
+    $2("gain").readOnly = mapped;
+    $2("adc").hidden = mode !== "adc";
+    show("modeHint", mode === "adc" ? "以偏置到最近电源轨的距离限制交流峰值。" : mode === "differential" ? "增益按单臂填写，两臂等幅反相。上限按差分值填写。" : "线性上限填正弦交流有效值。峰值系数会影响可用余量。");
+    show("gainInfo", "");
+    let gainDb = num("gain");
+    $2("resLabel").hidden = mapped;
+    $2("noiseLabel").hidden = mapped;
+    let feedback = { parallelOhm: num("req"), noiseGain: opt("ng") };
+    if (mapped) {
+      $2("gain").value = "";
+      const rf = $2("rf").value.trim();
+      const rg = $2("rg").value.trim();
+      const gain = fromPair(rf, rg, topology);
+      gainDb = gain.gainDb;
+      feedback = { noiseGain: gain.noiseGain, parallelOhm: gain.rfOhm * gain.rgOhm / (gain.rfOhm + gain.rgOhm) };
+      $2("gain").value = gainDb.toFixed(3);
+      show("gainInfo", `Rf ${fmt(gain.rfOhm)} Ω · Rg ${fmt(gain.rgOhm)} Ω · ${fmt(gain.gainLinear)} 倍`);
+    }
+    return { splDb, sensitivityMvPa: $2("units").value === "mV/Pa" ? num("sensitivity") : 1e3 * 10 ** (num("sensitivity") / 20), micSnrDb: num("snr"), gainDb, ...feedback, maxOutputVrms: num("maxOutput"), opAmpNoiseNv: num("en"), bandwidthHz: num("bw"), outputMode: mode, ...mode === "adc" ? { adcBits: num("bits"), adcVref: num("vref"), adcBiasV: opt("bias"), adcNoiseCounts: opt("counts"), oversamplingRatio: num("osr"), digitalLowPassHz: opt("digitalLp") } : {}, temperatureC: num("temp"), sourceOhm: num("rs"), flickerHz: num("flicker"), noiseMinHz: opt("noiseMin"), currentNoisePa: num("current"), highPassHz: num("hp"), lowPassHz: num("lp"), lowPassQ: opt("q"), gbwHz: num("gbw") * 1e6, spectrum: $2("spectrum").value, weighting: $2("weighting").value, snrWeighting: $2("snrWeight").value, crest: opt("crest"), ...tone ? { frequencyHz: num("frequency") } : custom ? { bands: rows("bands") } : { minHz: num("minHz"), maxHz: num("maxHz") }, micResponse: $2("response").value.trim() ? rows("response") : void 0, micAopDb: opt("aop"), stageLimitVrms: opt("stageLimit"), measuredNoiseMv: opt("blank"), referenceSplDb: opt("refSpl"), referenceMv: opt("refMv"), stages: stages() };
+  }
+  var lastKey = "";
+  var curve2 = [];
+  function plot(input, r, calc) {
+    const x = (v) => 42 + v * 3.6;
+    const y = (v) => 172 - Math.max(0, Math.min(140, v)) * 1.1;
+    const key = JSON.stringify({ ...input, splDb: void 0 });
+    if (key !== lastKey) {
+      curve2 = Array.from({ length: 141 }, (_, i) => {
+        const p = calc(i);
+        return p.estimatedSplDb;
+      });
+      lastKey = key;
+    }
+    const cut = curve2.findIndex((v) => v === null);
+    let svg = '<g font-size="11" fill="#536279" font-family="Segoe UI,Microsoft YaHei">';
+    if (cut >= 0)
+      svg += `<rect x="${x(cut)}" y="18" width="${546 - x(cut)}" height="154" fill="#fff1e3"/>`;
+    for (let v = 0; v <= 140; v += 20) {
+      svg += `<path d="M42 ${y(v)}H546 M${x(v)} 18V172" stroke="#dce2eb"/><text x="34" y="${y(v) + 4}" text-anchor="end">${v}</text><text x="${x(v)}" y="190" text-anchor="middle">${v}</text>`;
+    }
+    svg += '<text x="4" y="10">示值 / dB</text><text x="546" y="10" text-anchor="end">输入 / dB SPL</text><path d="M42 172L546 18" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    const line = curve2.map((v, i) => v === null ? "" : `${curve2[i - 1] == null ? "M" : "L"}${x(i)} ${y(v)}`).join(" ");
+    svg += `<path d="${line}" fill="none" stroke="#1d58c5" stroke-width="3"/>`;
+    if (input.splDb !== null) {
+      const px = x(input.splDb);
+      svg += `<path d="M${px} 18V172" stroke="${r.clipped ? "#bf6329" : "#1d58c5"}" stroke-dasharray="3 3"/>`;
+      if (!r.clipped)
+        svg += `<circle cx="${px}" cy="${y(r.estimatedSplDb)}" r="5" fill="#1d58c5" stroke="white" stroke-width="2"/>`;
+    }
+    $2("plot").innerHTML = `${svg}</g>`;
+  }
+  function explainNoise(input, result) {
+    const d = result.diagnostics;
+    const names = { mic: "咪头", electronics: "模拟电路", measured: "实测模拟端", adc: "ADC" };
+    const unit = `dB${input.weighting}`;
+    const top = d.contributions[0];
+    const prefix = input.digitalLowPassHz ? "通带内模拟本底" : "模拟端底噪";
+    show("diagnosis", `${prefix} ${d.analogFloorDb.toFixed(2)} ${unit} · ${names[top.source]} 占噪声功率 ${top.percent.toFixed(1)}%`);
+    budget(d.contributions.map((c) => [`${names[c.source]} · ${c.percent.toFixed(1)}%`, `${fmt(c.vrms * 1e6)} µVrms`, c.vrms]));
+    const adc = input.outputMode === "adc";
+    const alert = d.lowSignal ? `模拟本底仅 ${fmt(d.analogInputLsb)} LSB，低于半码。理想量化模型可能失准，请用实测噪声复核。` : "";
+    show("samplingAlert", alert);
+    $2("precision").replaceChildren();
+    for (const item of d.comparison) {
+      const card = document.createElement("span");
+      const value = document.createElement("b");
+      card.className = item.bits === input.adcBits ? "active" : "";
+      value.textContent = item.floorDb.toFixed(2);
+      card.append(`${item.bits} 位${item.lowSignal ? " *" : ""}`, value);
+      $2("precision").append(card);
+    }
+    const hint = d.comparison.length ? `各位数的系统底噪（${unit}），* 表示模拟本底低于半码。` : "已使用手填 ADC 噪声，暂停理想位数对比。";
+    show("precisionNote", adc ? `${hint}过采样 ×${d.oversamplingRatio}${d.digitalLowPassHz ? ` · 数字低通 ${d.digitalLowPassHz} Hz` : ""}` : "");
+  }
+  function budget(items) {
+    $2("budget").replaceChildren();
+    const total = items.reduce((t, [, , val]) => t + val ** 2, 0);
+    for (const [name, text2, val] of items) {
+      const div = document.createElement("div");
+      const b = document.createElement("b");
+      b.textContent = text2;
+      div.append(name, b);
+      if (total > 0) {
+        const bar = document.createElement("i");
+        const width = document.createElement("em");
+        width.style.width = `${100 * val ** 2 / total}%`;
+        bar.append(width);
+        div.append(bar);
+      }
+      $2("budget").append(div);
+    }
+  }
+  function refresh() {
+    features.clear();
+    $2("samplePane").hidden = $2("outputMode").value !== "adc";
+    renumber();
+    show("splValue", silent ? "无外声" : num("spl"));
+    $2("splUnit").hidden = silent;
+    $2("spl").style.opacity = silent ? 0.45 : 1;
+    document.querySelectorAll("[data-spl]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.spl === (silent ? "off" : $2("spl").value))));
+    const adc = $2("outputMode").value === "adc";
+    show("readLabel", `含噪示值 · dB${$2("weighting").value}`);
+    show("floorLabel", `等效底噪 · dB${$2("weighting").value}`);
+    show("micLabel", "咪头信号 · mVrms");
+    show("marginLabel", "输出余量 · dB");
+    show("extraTitle", adc ? "ADC 信号 · 码 RMS" : "信号峰峰值 · Vpp");
+    show("caption", "点击曲线设置输入。虚线为理想响应，橙色表示过载。噪声条按当前计权和数字滤波后的功率占比绘制。");
+    try {
+      const input = readInput();
+      const calc = prepare(input);
+      const r = calc(input.splDb);
+      show("output", fmt(r.outputVrms));
+      show("reading", r.clipped ? "超量程" : r.estimatedSplDb.toFixed(2));
+      provenance(input, r);
+      show("mic", fmt(r.micVrms * 1e3));
+      show("margin", r.headroomDb.toFixed(2));
+      show("extra", fmt(adc ? r.clipped ? null : r.outputVrms * 2 ** input.adcBits / input.adcVref : r.outputVpp));
+      show("state", r.clipped ? "预计削顶" : silent ? "仅底噪" : r.belowFloor ? "底噪主导" : "线性范围内");
+      $2("state").className = r.clipped || r.belowFloor ? "warn" : "";
+      show("message", `${r.clipped ? "电压仅为需求值。" : `总输出 ${fmt(1e3 * r.totalVrms)} mVrms。`}${r.limitingNode}先受限，${r.clipSplDb === null ? "本底已达上限" : `约 ${r.clipSplDb.toFixed(1)} dB SPL 过载`}。`);
+      explainNoise(input, r);
+      show("details", `${r.calibrated ? "实测反推" : "灵敏度"} ${fmt(r.effectiveMvPa)} mV/Pa · 信号增益 ${fmt(r.signalGain)} 倍 · 计权响应 ${r.responseDb === null ? "通带外" : `${r.responseDb.toFixed(2)} dB`}`);
+      show("notes", r.warnings.filter((w) => !w.startsWith("模拟本底低于") && !passive(Number(w.match(/^第 (\d+) 级运放/)?.[1]) - 1)).join(" "));
+      $2("checks").hidden = !$2("notes").textContent;
+      currentInput = input;
+      if ($2("api").textContent)
+        show("api", "");
+      plot(input, r, calc);
+    } catch (e) {
+      [...metrics, "diagnosis", "precision", "precisionNote", "samplingAlert", "budget", "details", "notes", "plot"].forEach((id) => show(id, ""));
+      $2("checks").hidden = true;
+      show("quality", "请检查参数");
+      show("explain", "");
+      show("state", "参数有误");
+      $2("state").className = "warn";
+      show("message", e.message);
+      currentInput = void 0;
+      show("api", "请先检查参数。");
+    }
+  }
+  function setLevel(spl) {
+    silent = spl === "off";
+    if (!silent)
+      $2("spl").value = spl;
+    refresh();
+  }
+  function chooseRole(id, ref) {
+    editedChain = true;
+    clearCal();
+    if ($2("topology").value === "manual")
+      $2("topology").value = "non-inverting";
+    $2(id).value = ref;
+    refresh();
+  }
+  function populate(parts) {
+    for (const id of ["rf", "rg"]) {
+      if (refs.has($2(id).value))
+        $2(id).value = refs.get($2(id).value);
+    }
+    for (const el of document.querySelectorAll("#stages details input"))
+      el.value = "";
+    refs.clear();
+    $2("refs").replaceChildren();
+    $2("parts").replaceChildren();
+    const counts = /* @__PURE__ */ new Map();
+    for (const p of parts) counts.set(p.reference, (counts.get(p.reference) || 0) + 1);
+    for (const p of parts) {
+      const row = document.createElement("div");
+      row.textContent = [p.reference, p.value, p.name !== p.value ? p.name : ""].join("  ");
+      $2("parts").append(row);
+      if (!/^R(?:\d|[A-Z_\-].*\d)/i.test(p.reference) || counts.get(p.reference) !== 1)
+        continue;
+      try {
+        resistorGain({ rf: p.value, rg: "1", topology: "inverting" });
+      } catch {
+        continue;
+      }
+      refs.set(p.reference, p.value);
+      $2("refs").append(new Option(p.value, p.reference));
+      for (const id of ["rf", "rg"]) {
+        const b = document.createElement("button");
+        b.textContent = id === "rf" ? "作 Rf" : "作 Rg";
+        b.onclick = () => chooseRole(id, p.reference);
+        row.append(" ", b);
+      }
+    }
+    $2("partsArea").hidden = false;
+    $2("partsArea").open = true;
+    show("count", `${parts.length} 个器件 · ${refs.size} 个可选电阻`);
+    show("source", "仅本页。按 Value 取值，选择 Rf、Rg 后请核对放大方式。换图页后请重新读取。");
+    refresh();
+  }
+  function passive(i) {
+    return i > 0 && $2("stages").children[i - 1]?.dataset.passive === "true";
+  }
+  function provenance(input, r) {
+    const missing = [];
+    const need = (id) => {
+      if (!supplied.has(id))
+        missing.push(required[id]);
+    };
+    if (!r.calibrated)
+      need("sensitivity");
+    if (input.measuredNoiseMv === void 0) {
+      need("snr");
+      const absent = [input, ...input.stages].flatMap((s, i) => s.opAmpNoiseNv || passive(i) ? [] : [i + 1]);
+      if (absent.length)
+        missing.push(`第 ${absent.join("/")} 级运放噪声`);
+    }
+    if (input.outputMode === "adc") {
+      need("bits");
+      need("vref");
+    }
+    const incomplete = missing.length > 0;
+    need("maxOutput");
+    const pending = !!analysis && !applied && analysis.paths.length > 0;
+    const condition = pending ? "尚未应用路径" : applied && analysis?.paths[Number($2("route").value)] !== applied ? `当前 ${applied.end} · 新选择尚未应用` : applied ? applied.end + (editedChain ? " · 已手改" : " · 网表推算") : origin;
+    const defaultMic = !supplied.has("snr") && input.measuredNoiseMv === void 0;
+    const onlyMic = input.weighting === "Z" && input.snrWeighting === "Z" && Math.abs(r.systemFloorDbSpl - r.noiseFloorDbSpl) < 5e-3 && input.measuredNoiseMv === void 0 && r.noise.electronicsVrms === 0 && r.noise.adcVrms === 0;
+    show("floorLabel", `${pending ? "原参数底噪" : incomplete ? "底噪估算" : "等效底噪"} · dB${input.weighting}`);
+    show("floor", r.systemFloorDbSpl.toFixed(2));
+    const status = $2("confidence");
+    status.className = missing.length || pending ? "pending" : "";
+    show("quality", `${condition + (!applied && analysis && !analysis.paths.length ? " · 未识别路径" : "")} · ${missing.length ? `待核对 ${missing.join("、")}` : "请核对工作条件"}`);
+    show("explain", pending ? "当前数值沿用原参数。请在信号链中选定输出并应用。" : onlyMic ? `仅含咪头假设值，94 − ${input.micSnrDb} = ${fmt(94 - input.micSnrDb)} dB。未计入放大器与 ADC 噪声。` : (incomplete ? "参数不完整，结果仅供比较。" : "") + (defaultMic ? "咪头信噪比使用演示值。" : "") + (input.measuredNoiseMv !== void 0 ? "已用实测本底替代理论模拟噪声。" : "") + (input.outputMode === "adc" && input.adcNoiseCounts === void 0 ? "ADC 按理想量化噪声估计。" : ""));
+    for (const id of Object.keys(required)) {
+      const tag = $2(`tag-${id}`);
+      tag.textContent = supplied.get(id) || "默认";
+      tag.dataset.set = String(supplied.has(id));
+    }
+  }
+  function previewPath() {
+    const path = analysis?.paths[Number($2("route").value)];
+    $2("applyRoute").disabled = !path;
+    $2("pathDetails").replaceChildren();
+    if (!path)
+      return;
+    const add = (line, style = "") => {
+      const el = document.createElement("div");
+      el.textContent = line;
+      el.className = style;
+      $2("pathDetails").append(el);
+    };
+    const active = path.blocks.filter((b) => b.kind !== "RC 低通");
+    const known = active.filter((b) => b.params.opAmpNoiseNv).length;
+    const mic = path.microphone ? "已识别咪头" : "输入待核对";
+    show("routeStatus", `${mic} · 图纸或库提供 ${known}/${active.length} 级运放噪声 · 初始缺 ${path.missing.length} 项`);
+    add([path.microphone || "起点待确认", path.start, "→", path.end, path.adcCandidate ? "· ADC 候选" : "· 单端候选"].join(" "), "pathHead");
+    if (path.receiver)
+      add(`接收端 ${path.receiver} ${path.receiverSource}`);
+    if (path.micSource)
+      add(path.micSource, "spec");
+    for (const [i, b] of path.blocks.entries()) {
+      const p = b.params;
+      add(`${i + 1}  ${b.label} ${b.kind} ×${fmt(10 ** (p.gainDb / 20))} → ${b.end}`, "step");
+      add([b.model, b.parts.join(" / "), p.highPassHz ? `高通 ${fmt(p.highPassHz)} Hz` : "", p.lowPassHz ? `低通 ${fmt(p.lowPassHz)} Hz` : "", p.lowPassQ ? `Q ${fmt(p.lowPassQ)}` : ""].filter(Boolean).join(" · "));
+      if (b.source)
+        add(b.source, "spec");
+    }
+  }
+  var overrides = /* @__PURE__ */ new Map();
+  var sheetKey;
+  var editable = { opAmpNoiseNv: "en", currentNoisePa: "current", flickerHz: "flicker", gbwHz: "gbw", stageLimitVrms: "stageLimit", sourceOhm: "rs" };
+  function blockKey(b) {
+    return JSON.stringify([sheetKey, b.label, b.model, b.kind, b.start, b.end, b.parts]);
+  }
+  function rememberStage(el) {
+    if (!applied)
+      return;
+    const key = el.dataset.field;
+    const field = key || Object.keys(editable).find((k) => editable[k] === el.id);
+    if (!Object.hasOwn(editable, field))
+      return;
+    const id = key ? el.closest("#stages > div")?.dataset.identity : blockKey(applied.blocks[0]);
+    if (!id)
+      return;
+    const values = overrides.get(id) ?? {};
+    if (el.value === "")
+      delete values[field];
+    else if (Number.isFinite(el.valueAsNumber))
+      values[field] = el.id === "gbw" ? el.valueAsNumber * 1e6 : el.valueAsNumber;
+    overrides.set(id, values);
+  }
+  function applyRoute() {
+    const path = analysis?.paths[Number($2("route").value)];
+    if (!path)
+      return;
+    const edits = path.blocks.map((b) => overrides.get(blockKey(b)) ?? {});
+    const restored = edits.reduce((n, edit) => n + Object.keys(edit).length, 0);
+    const input = { ...path.input, ...edits[0], stages: path.input.stages.map((stage, i) => ({ ...stage, ...edits[i + 1] })) };
+    try {
+      prepare({ ...input, micSnrDb: input.micSnrDb ?? 70, sensitivityMvPa: input.sensitivityMvPa ?? 5, maxOutputVrms: 1 })(60);
+    } catch (e) {
+      show("actionNote", `无法应用，保留当前参数。${e.message}`);
+      return;
+    }
+    const keep = {};
+    const saved = /* @__PURE__ */ new Map();
+    for (const [id, kind] of supplied) {
+      if (kind === "手填" && id in required) {
+        keep[id] = $2(id).value;
+        saved.set(id, kind);
+      }
+    }
+    const unit = $2("units").value;
+    const prior = Object.fromEntries(["spl", "spectrum", "frequency", "minHz", "maxHz", "bands", "crest", "weighting", "snrWeight", "bw", "noiseMin", "temp", "osr", "digitalLp", "counts", "bias"].map((id) => [id, $2(id).value]));
+    const isSilent = silent;
+    defaults();
+    supplied.clear();
+    for (const [key, id] of Object.entries(mapping)) {
+      if (input[key] === void 0)
+        continue;
+      $2(id).value = input[key];
+      if (id in required) {
+        const source = id === "snr" || id === "sensitivity" ? path.micSource : path.receiverSource;
+        supplied.set(id, source.includes(`${key} 本地参数库`) ? "参数库" : "图纸");
+      }
+    }
+    for (const [id, value] of Object.entries(keep)) {
+      if (id === "sensitivity")
+        $2("units").value = unit;
+      $2(id).value = value;
+      supplied.set(id, saved.get(id));
+    }
+    for (const [id, value] of Object.entries(prior)) $2(id).value = value;
+    $2("gbw").value = (input.gbwHz ?? 0) / 1e6;
+    for (const [i, stage] of input.stages.entries()) {
+      addStage(stage);
+      const b = path.blocks[i + 1];
+      const row = $2("stages").lastElementChild;
+      row.dataset.identity = blockKey(b);
+      row.dataset.caption = ` · ${b.label} ${b.model} · ${b.kind}`;
+      row.dataset.passive = String(b.kind === "RC 低通");
+    }
+    applied = path;
+    editedChain = false;
+    origin = "网表";
+    $2("partsArea").open = false;
+    show("actionNote", `已应用 ${path.end} · ${path.blocks.length} 级，校准已清空。${restored ? `已恢复 ${restored} 项手填器件参数。` : ""}请核对 ADC、噪声与摆幅。`);
+    silent = isSilent;
+    refresh();
+  }
+  $2("route").onchange = () => {
+    previewPath();
+    show("actionNote", "仅预览，应用后替换各级参数并清空旧校准。保留手填咪头、ADC 设置、输出上限和同图页匹配的运放参数。");
+    refresh();
+  };
+  $2("applyRoute").onclick = applyRoute;
+  $2("forgetAmps").onclick = () => {
+    overrides.clear();
+    show("actionNote", "已清除记忆。当前数值未变，再次应用将使用图纸或参数库中的器件参数。");
+  };
+  function clearAnalysis() {
+    analysis = void 0;
+    applied = void 0;
+    editedChain = false;
+    $2("routes").hidden = true;
+    $2("route").replaceChildren();
+    $2("pathDetails").replaceChildren();
+    show("actionNote", "");
+    show("scanMessage", "");
+  }
+  $2("readParts").onclick = async () => {
+    const token = ++pageToken;
+    if (typeof eda === "undefined")
+      return show("scanMessage", "浏览器预览可手填参数。请在嘉立创原理图页读取。");
+    $2("readParts").disabled = true;
+    show("scanMessage", "正在分析当前原理图的跨页网表…");
+    try {
+      const library = libraryInput.value.trim() ? JSON.parse(libraryInput.value) : {};
+      const before = await globalThis.eda.dmt_SelectControl.getCurrentDocumentInfo();
+      const list = await getSchematicComponents();
+      let result;
+      let reason = "";
+      try {
+        result = await analyzeSchematic({ library });
+      } catch (e) {
+        reason = `网表分析未完成，已回退到本页器件。${e.message}`;
+      }
+      const after = await globalThis.eda.dmt_SelectControl.getCurrentDocumentInfo();
+      if (token !== pageToken)
+        return;
+      if (before?.uuid !== after?.uuid || before?.parentProjectUuid !== after?.parentProjectUuid)
+        throw new Error("图页已切换，请重新读取");
+      if (applied || editedChain)
+        origin = "沿用上次参数";
+      const scope = JSON.stringify([before?.parentProjectUuid, before?.uuid]);
+      if (scope !== sheetKey)
+        overrides.clear();
+      sheetKey = scope;
+      clearAnalysis();
+      populate(list);
+      analysis = result ?? { paths: [], warnings: [reason] };
+      show("scanMessage", [result ? `整张原理图 ${result.componentCount} 件 · ${result.paths.length} 条候选路径` : `仅本页 ${list.length} 件`, ...analysis.warnings.slice(0, 3)].join(" · "));
+      if (analysis.paths.length) {
+        $2("routes").hidden = false;
+        analysis.paths.forEach((p, i) => $2("route").append(new Option(`${p.end}  ·  ×${fmt(p.gain)}  ·  ${p.blocks.length} 级`, String(i))));
+        $2("route").onchange();
+        $2("partsArea").open = false;
+        if (analysis.paths.length === 1 && analysis.paths[0].microphone && origin === "演示" && !supplied.size && !editedChain && !$2("blank").value && !$2("refMv").value)
+          applyRoute();
+      }
+      refresh();
+    } catch (e) {
+      if (token === pageToken)
+        show("scanMessage", e instanceof SyntaxError ? "本地参数库 JSON 格式无效，已保留原参数。" : `读取失败，保留原参数。${e.message}`);
+    } finally {
+      if (token === pageToken)
+        $2("readParts").disabled = false;
+    }
+  };
+  function defaults() {
+    for (const el of fields) {
+      if (el.tagName === "SELECT")
+        el.selectedIndex = 0;
+      else el.value = el.defaultValue;
+    }
+    $2("stages").replaceChildren();
+  }
+  function renderProfile(input) {
+    overrides.clear();
+    clearAnalysis();
+    supplied.clear();
+    origin = "本地方案";
+    for (const [k, id] of Object.entries(mapping)) {
+      if (id in required && input[k] !== void 0)
+        supplied.set(id, "方案");
+    }
+    defaults();
+    for (const [k, el] of Object.entries(mapping)) {
+      if (input[k] !== void 0)
+        $2(el).value = input[k];
+    }
+    $2("gbw").value = (input.gbwHz ?? 0) / 1e6;
+    const tableText = (pairs) => pairs.map((pair) => pair.join(", ")).join("\n");
+    if (input.spectrum === "custom")
+      $2("bands").value = tableText(input.bands);
+    if (input.micResponse)
+      $2("response").value = tableText(input.micResponse);
+    for (const stage of input.stages ?? [])
+      addStage(stage);
+    setLevel(input.splDb ?? "off");
+  }
+  function applyProfile(p) {
+    const calibrationOnly = p?.version === 2 && "calibration" in p;
+    const base = calibrationOnly ? readInput() : {};
+    if (calibrationOnly) {
+      delete base.measuredNoiseMv;
+      delete base.referenceMv;
+      delete base.referenceSplDb;
+    }
+    const input = resolveProfile(base, p);
+    prepare(input)(input.splDb);
+    if (input.splDb !== null && (input.splDb > 140 || Math.abs(Math.round(input.splDb * 10) - input.splDb * 10) > 1e-8))
+      throw new Error("面板声级支持 0～140 dB，步进 0.1 dB");
+    if (calibrationOnly) {
+      $2("blank").value = input.measuredNoiseMv ?? "";
+      $2("refSpl").value = input.referenceSplDb ?? "";
+      $2("refMv").value = input.referenceMv ?? "";
+      refresh();
+    } else {
+      renderProfile(input);
+    }
+    $2("json").value = "";
+    show("profileStatus", calibrationOnly ? "已替换校准数据，请核对测量条件。" : "已载入本地方案，增益与阻值按数值保存。");
+  }
+  function profileText() {
+    if (!currentInput)
+      throw new Error("请先修正面板参数");
+    return JSON.stringify({ version: 2, input: currentInput }, null, 2);
+  }
+  $2("makeApi").onclick = () => {
+    if (currentInput)
+      show("api", `await eda.sys_MessageBus.rpcCallPublic('noise-level-simulator.v2.3.2', ${JSON.stringify({ method: "simulate", input: currentInput }, null, 2)}, 5000)`);
+  };
+  $2("export").onclick = () => {
+    try {
+      $2("json").value = profileText();
+      $2("json").select();
+      show("profileStatus", "已选中当前方案，复制后请妥善保管。");
+    } catch (error) {
+      show("profileStatus", error.message);
+    }
+  };
+  $2("saveFile").onclick = () => {
+    try {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([profileText()], { type: "application/json" }));
+      link.download = "noise-profile.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2e3);
+      show("profileStatus", "已请求保存当前方案。若客户端拦截，请点生成配置并复制保存。");
+    } catch (error) {
+      show("profileStatus", error.message);
+    }
+  };
+  var fileToken = 0;
+  $2("pick").onclick = () => $2("localFile").click();
+  $2("localFile").onchange = async () => {
+    const file = $2("localFile").files[0];
+    if (!file)
+      return;
+    const token = ++fileToken;
+    $2("localFile").value = "";
+    $2("json").value = "";
+    try {
+      if (file.size > 256 * 1024)
+        throw new Error("文件请控制在 256 KB 以内");
+      const data = await file.text();
+      if (token === fileToken) {
+        $2("json").value = data;
+        show("profileStatus", "已读取本地文件，核对内容后请点应用配置。");
+      }
+    } catch (error) {
+      if (token === fileToken)
+        show("profileStatus", error.message);
+    }
+  };
+  $2("json").oninput = () => {
+    fileToken++;
+    show("profileStatus", "");
+  };
+  $2("load").onclick = () => {
+    try {
+      const data = $2("json").value.trim();
+      if (data.length > 256 * 1024)
+        throw new Error("配置内容过长");
+      applyProfile(JSON.parse(data));
+    } catch (error) {
+      show("profileStatus", error instanceof SyntaxError ? "请核对 JSON 格式。" : error.message);
+    }
+  };
+  $2("clearCal").onclick = () => {
+    clearCal();
+    fileToken++;
+    $2("json").value = "";
+    show("profileStatus", "");
+    refresh();
+  };
+  $2("add").onclick = () => {
+    editedChain = true;
+    addStage();
+    clearCal();
+    refresh();
+  };
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.closest("#guide"))
+      return;
+    if (el.closest("#stages details") || el.type === "file" || !el.matches("input,select,#bands,#response"))
+      return;
+    rememberStage(el);
+    if (Object.hasOwn(required, el.id))
+      supplied.set(el.id, "手填");
+    if (el.closest("#params") && !el.closest("#calibration")) {
+      if (origin === "演示")
+        origin = "手填";
+      if (el.closest("#stages") || ["gain", "topology", "rf", "rg", "hp", "lp", "q", "outputMode", "en", "current", "req", "ng", "gbw"].includes(el.id))
+        editedChain = true;
+    }
+    if (el.id === "spl")
+      silent = false;
+    if (el.id === "units") {
+      const v = num("sensitivity");
+      if (Number.isFinite(v))
+        $2("sensitivity").value = Number(($2("units").value === "mV/Pa" ? 1e3 * 10 ** (v / 20) : 20 * Math.log10(v / 1e3)).toPrecision(8));
+    }
+    if (el.closest("#params") && !el.closest("#calibration") && !["units", "spectrum", "weighting", "minHz", "maxHz", "frequency", "crest", "bands", "response", "osr", "digitalLp", "counts"].includes(el.id))
+      clearCal();
+    refresh();
+  });
+  document.querySelectorAll("[data-spl]").forEach((b) => b.onclick = () => setLevel(b.dataset.spl));
+  $2("plot").onclick = (e) => {
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform($2("plot").getScreenCTM().inverse());
+    setLevel(Math.round((point.x - 42) / 3.6 * 10) / 10);
+  };
+  features = panelTools(() => currentInput, (input) => {
+    const example = $2("example").selectedIndex;
+    $2("reset").click();
+    $2("example").selectedIndex = example;
+    renderProfile(input);
+    origin = "通用示例";
+    for (const id of supplied.keys()) supplied.set(id, "示例");
+    refresh();
+  });
+  $2("reset").onclick = () => {
+    features.reset();
+    overrides.clear();
+    fileToken++;
+    pageToken++;
+    clearAnalysis();
+    origin = "演示";
+    libraryInput.value = "";
+    supplied.clear();
+    defaults();
+    refs.clear();
+    $2("refs").replaceChildren();
+    $2("parts").replaceChildren();
+    $2("partsArea").hidden = true;
+    $2("readParts").disabled = false;
+    show("count", "");
+    show("source", "读取图页后，选择 Rf 和 Rg 可计算单级增益。");
+    $2("json").value = "";
+    $2("localFile").value = "";
+    for (const el of document.querySelectorAll("details"))
+      el.open = false;
+    show("profileStatus", "");
+    setLevel(60);
+  };
+  refresh();
+})();
+</script></body></html>
